@@ -60,7 +60,7 @@ co({ id: 'saper', name: 'Сапёр на двоих', pic: '💣🚩', c: '#a8e6
       }
       return `<button data-a="t" data-v="${s}" aria-label="Клетка ${s + 1}">${z.fl.has(s) ? '🚩' : ''}</button>`;
     }).join('');
-    return { over: end, st: z.lost ? 'Взорвались вместе' : z.won ? 'Поле чистое, вы справились!' : `Жизни: ${3 - z.hit.size}. Флажки: ${z.fl.size} из ${z.N}. Показать ещё: ${Math.max(0, 15 - z.sh.size)}`,
+    return { over: end, st: z.lost ? 'Взорвались вместе' : z.won ? 'Поле чистое, вы справились!' : `Жизни: ${3 - z.hit.size}. Флажки: ${[...z.fl].filter(s => !z.open.has(s)).length} из ${z.N}. Показать ещё: ${Math.max(0, 15 - z.sh.size)}`,
       html: `<div class="grid" style="grid-template-columns:repeat(${z.W},1fr)">${cells}</div>` + (end ? '' : `<div class="row">${btn('mode', 0, 'Открывать', c.ui.f ? 'q' : '')}${btn('mode', 1, 'Ставить флажки', c.ui.f ? '' : 'q')}</div>`) };
   },
   act(c, a, v) {
@@ -114,10 +114,11 @@ co({ id: 'bomba', name: 'Обезвредь бомбу', pic: '🧨⏱️', c: '
     return { wires, cut, table, bc, bw, cols, four, order: col.filter(x => four.includes(x)), codes, pw };
   },
   view(c) {
-    const z = this.gen(c), sap = c.me === c.first, v = c.V[c.first], left = v.s ? Math.max(0, 240 - Math.floor((Date.now() - v.s) / 1000)) : 240;
+    const z = this.gen(c), sap = c.me === c.first, v = c.V[c.first], run = v.s ? 240 - Math.floor((Date.now() - v.s - (sap ? 0 : skew)) / 1000) : 240, left = Math.max(0, run);
     if (sap && v.s && !v.r && left <= 0) setTimeout(() => { const k = ctx(this); if (!k.mine.r) k.set({ r: 'boom' }); });
     const clock = `${left / 60 | 0}:${String(left % 60).padStart(2, '0')}`, d = v.d || 0;
     const st = v.r === 'boom' ? 'Бабах!' : v.r === 'ok' ? `Обезврежено за ${v.t} с!` : `${v.s ? clock : 'Готовы?'}  Ошибок: ${v.x || 0} из 3`;
+    if (!v.r && run < -8) return { over: true, st: 'Бабах!', html: '<p class="dice">💥</p>' }; // сапёр ушёл из игры
     if (v.r) return { over: true, st, html: `<p class="dice">${v.r === 'ok' ? '🎉' : '💥'}</p>` };
     if (!sap) return { st, html: (v.s ? this.radio(c, d) : '') + `<div class="paper"><p><b>Ты эксперт. Сейчас модуль ${d + 1} из 4</b></p>
       <p><b>1. Провода.</b> Проверяй по порядку, выполни первое подходящее. Нет красных: режь второй. Последний белый: режь последний. Синих больше одного: режь последний из синих. Иначе: режь первый.</p>

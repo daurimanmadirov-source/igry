@@ -47,13 +47,16 @@
     const topic = 'nadvoih/' + hex(new Uint8Array(await crypto.subtle.digest('SHA-256', te.encode('topic' + room)))).slice(0, 32);
     const key = await crypto.subtle.importKey('raw', raw, 'AES-GCM', false, ['encrypt', 'decrypt']);
     const enc = async o => { const iv = crypto.getRandomValues(new Uint8Array(12)); return cat(iv, new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, key, te.encode(JSON.stringify(o))))); };
+    const seen = {}; // что сервер уже подтвердил: он возвращает нам и наши записи
     const links = HOSTS.map(h => link(h, topic, async (sub, data) => {
       let o;
       try { o = JSON.parse(td.decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: data.slice(0, 12) }, key, data.slice(12)))); } catch { return; }
-      if (sub === 'ping') handlers.ping(o); else handlers.state(sub, o);
+      if (sub === 'ping') return handlers.ping(o); if (Number.isInteger(o?.r)) seen[sub] = Math.max(seen[sub] || 0, o.r); handlers.state(sub, o);
     }, () => handlers.up(links.some(l => l.up()))));
     const send = async (sub, o, keep) => { const d = await enc(o); links.forEach(l => l.send(sub, d, keep)); };
-    return { save: (sub, o) => send(sub, o, true), ping: o => send('ping', o, false) };
+    return { save: (sub, o) => send(sub, o, true), ping: o => send('ping', o, false),
+      // Досылаем своё, если оно не дошло до сервера (писали без связи)
+      sync: l => { if (links.some(x => x.up())) for (const [sub, o] of l) if (o.r > (seen[sub] || 0)) send(sub, o, true); } };
   }
   window.Net = { join, rnd };
 })();

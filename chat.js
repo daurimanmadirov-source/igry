@@ -25,13 +25,15 @@
   const list = box.querySelector('#chl'), inp = box.querySelector('input');
   let room, role, save, docs, timer;
 
-  const key = p => room + '.chat.' + p;
+  const key = p => room + '.chat.' + p, seenKey = p => room + '.chat.seen.' + p;
+  // Прочитанное помним поштучно: сообщение, написанное без связи, может прийти позже более новых
+  const unread = p => { const s = get(seenKey(p)), old = get(room + '.chat.read') || 0; return s ? t => !s.includes(t) : t => t > old; };
   const all = () => ['a', 'b'].flatMap(p => docs[p].l.map(m => ({ p, t: m[0], x: m[1] }))).sort((x, y) => x.t - y.t);
   function draw() {
     const me = role?.(); if (!me) { bub.hidden = box.hidden = toast.hidden = true; return; }
-    const ms = all(), last = ms.at(-1)?.t || 0;
-    if (!box.hidden && !document.hidden) put(room + '.chat.read', last);
-    const read = get(room + '.chat.read') || 0, n = ms.filter(m => m.p !== me && m.t > read).length;
+    const ms = all(), his = ms.filter(m => m.p !== me).map(m => m.t);
+    if (!box.hidden && !document.hidden) put(seenKey(other(me)), his);
+    const n = his.filter(unread(other(me))).length;
     bub.hidden = !box.hidden; bub.textContent = 'Чат'; if (n) { const b = document.createElement('b'); b.textContent = n; bub.append(b); }
     if (box.hidden) return;
     toast.hidden = true;
@@ -57,14 +59,22 @@
   window.Chat = {
     init(o) { ({ room, role, save } = o); docs = { a: get(room + '.chat.a') || { r: 0, l: [] }, b: get(room + '.chat.b') || { r: 0, l: [] } }; draw(); },
     draw,
+    mine: () => ['chat/' + role(), docs[role()]],
     revs: () => [docs.a.r, docs.b.r],
     // true, если это сообщение чата
     state(sub, d) {
       const [g, p] = sub.split('/'); if (g !== 'chat') return false;
-      if (!docs[p] || !d || !Number.isInteger(d.r) || d.r <= docs[p].r || !Array.isArray(d.l)) return true;
+      if (!docs[p] || !d || !Number.isInteger(d.r) || !Array.isArray(d.l)) return true;
+      const mine = p === role(); if (!mine && d.r <= docs[p].r) return true;
       const l = d.l.filter(m => Array.isArray(m) && Number.isFinite(m[0]) && typeof m[1] === 'string').slice(-MAX).map(m => [m[0], m[1].slice(0, 500)]);
-      const old = docs[p].l.at(-1)?.[0] || 0, neu = l.at(-1); docs[p] = { r: d.r, l }; put(key(p), docs[p]); draw();
-      if (role() && p !== role() && box.hidden && neu && neu[0] > old && neu[0] > (get(room + '.chat.read') || 0)) {
+      const old = docs[p].l, fresh = l.filter(m => !old.some(x => x[0] === m[0])), neu = fresh.filter(m => unread(p)(m[0])).at(-1);
+      if (mine) { // свой список мог пополниться с другого устройства: сливаем, а не затираем
+        const lost = old.some(x => !l.some(m => m[0] === x[0])), u = [...old, ...fresh].sort((x, y) => x[0] - y[0]).slice(-MAX);
+        if (d.r <= docs[p].r && !fresh.some(m => u.includes(m))) return true;
+        const more = lost && u.some(x => !l.some(m => m[0] === x[0])); docs[p] = { r: Math.max(d.r, docs[p].r) + (more ? 1 : 0), l: u }; put(key(p), docs[p]); if (more) save('chat/' + p, docs[p]); draw(); return true;
+      }
+      docs[p] = { r: d.r, l }; put(key(p), docs[p]); draw();
+      if (role() && box.hidden && neu) {
         toast.textContent = N[p] + ': ' + (neu[1].length > 120 ? neu[1].slice(0, 120) + '…' : neu[1]); toast.hidden = false; clearTimeout(timer); timer = setTimeout(() => toast.hidden = true, 6000); navigator.vibrate?.(30);
       }
       return true;

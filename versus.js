@@ -146,7 +146,7 @@ vs({ id: 'zahvat', name: 'Захват цветом', pic: '🎨🏰', c: '#ffc2
   },
   view(c) {
     const z = this.solve(c), my = z.turn === c.me;
-    return { over: !!z.win, st: duel(c, z), html: `<p>Даур: ${z.own.a.size}, Амина: ${z.own.b.size}. Твой угол ${c.me === 'a' ? 'слева внизу' : 'справа вверху'}</p><div class="grid" style="gap:0;grid-template-columns:repeat(${this.W},1fr)">${z.b.map((k, i) => `<i style="border-radius:0;background:${FC[k][0]};${z.own.a.has(i) || z.own.b.has(i) ? 'color:#000' : 'color:#0004'}">${z.own.a.has(i) ? 'Д' : z.own.b.has(i) ? 'А' : FC[k][1]}</i>`).join('')}</div>${z.win ? '' : `<div class="row">${FC.map(([k, s], i) => `<button data-a="m" data-v="${i}" style="background:${k};width:48px;padding:0" aria-label="Цвет ${s}"${my && i !== z.col.a && i !== z.col.b ? '' : ' disabled'}>${s}</button>`).join('')}</div>`}` };
+    return { over: !!z.win, st: duel(c, z), html: `<p>Даур: ${z.own.a.size}, Амина: ${z.own.b.size}. Твой угол ${c.me === 'a' ? 'слева внизу' : 'справа вверху'}</p><div class="grid" style="gap:0;max-width:min(100%,48vh);grid-template-columns:repeat(${this.W},1fr)">${z.b.map((k, i) => `<i style="border-radius:0;background:${FC[k][0]};${z.own.a.has(i) || z.own.b.has(i) ? 'color:#000' : 'color:#0004'}">${z.own.a.has(i) ? 'Д' : z.own.b.has(i) ? 'А' : FC[k][1]}</i>`).join('')}</div>${z.win ? '' : `<div class="row six">${FC.map(([k, s], i) => `<button data-a="m" data-v="${i}" style="background:${k};padding:0" aria-label="Цвет ${s}"${my && i !== z.col.a && i !== z.col.b ? '' : ' disabled'}>${s}</button>`).join('')}</div>`}` };
   },
   act(c, a, v) { const z = this.solve(c); if (a === 'm' && z.turn === c.me && +v !== z.col.a && +v !== z.col.b) c.push(+v); } });
 
@@ -162,7 +162,7 @@ vs({ id: 'reakcia', name: 'Реакция', pic: '⚡👆', c: '#9fe3e0', short:
   // Старт и конец меряем по кадру, а не по таймеру
   act(c) {
     const u = c.ui, s = u.s || 'idle'; if ((c.mine.t || []).length >= 5) return;
-    if (s === 'idle') { u.s = 'wait'; u.h = setTimeout(() => { u.s = 'go'; render(); requestAnimationFrame(() => u.t0 = performance.now()); }, 1200 + Math.random() * 3000); return c.draw(); }
+    if (s === 'go' && !u.t0) return; if (s === 'idle') { u.t0 = 0; u.s = 'wait'; u.h = setTimeout(() => { u.s = 'go'; render(); requestAnimationFrame(() => u.t0 = performance.now()); }, 1200 + Math.random() * 3000); return c.draw(); }
     clearTimeout(u.h); u.s = 'idle'; c.set({ t: [...(c.mine.t || []), s === 'wait' ? 1000 : Math.max(1, Math.round(performance.now() - (u.t0 || performance.now())))] });
   } });
 

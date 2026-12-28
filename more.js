@@ -29,7 +29,7 @@ nw({ co: true, id: 'parochki', name: 'Память на двоих', pic: '🎴�
   view(c) {
     const z = this.solve(c);
     return { over: !z.turn, st: z.turn ? `${turnText(c, z)}: ${z.first === null ? 'первая карта' : 'найди пару'}` : z.won ? `Все пары найдены! Промахов: ${z.miss}` : 'Промахи кончились',
-      html: `<p>Пар: ${z.done.size / 2} из 12. Промахов: ${z.miss} из 16</p><div class="grid" style="grid-template-columns:repeat(4,1fr);max-width:380px">${z.d.map((x, i) => { const o = this.shown(z, i) || !z.turn; return `<button data-a="m" data-v="${i}" aria-label="Карта ${i + 1}" style="font-size:36px;background:${z.done.has(i) ? '#2e9e4f' : o ? '#fff6e3' : '#ff7a59'}"${z.turn === c.me && !z.done.has(i) && z.first !== i ? '' : ' disabled'}>${o ? x : ''}</button>`; }).join('')}</div>` };
+      html: `<p>Пар: ${z.done.size / 2} из 12. Промахов: ${z.miss} из 16</p><div class="grid" style="grid-template-columns:repeat(4,1fr);max-width:min(380px,50vh)">${z.d.map((x, i) => { const o = this.shown(z, i) || !z.turn; return `<button data-a="m" data-v="${i}" aria-label="Карта ${i + 1}" style="font-size:36px;background:${z.done.has(i) ? '#2e9e4f' : o ? '#fff6e3' : '#ff7a59'}"${z.turn === c.me && !z.done.has(i) && z.first !== i ? '' : ' disabled'}>${o ? x : ''}</button>`; }).join('')}</div>` };
   },
   act(c, a, v) { const z = this.solve(c); if (a === 'm' && z.turn === c.me && !z.done.has(+v) && z.first !== +v) c.push(+v); } });
 
@@ -194,7 +194,7 @@ nw({ id: 'slova', name: 'Слова из слова', pic: '🔠⏳', c: '#ffe08
     const L = LONG[Math.floor(c.rng()() * LONG.length)], m = c.mine, t = c.their, left = m.s ? 90 - Math.floor((Date.now() - m.s) / 1000) : 90;
     if (m.s && !m.d && left <= 0) setTimeout(() => { const k = ctx(this); if (k.mine.s && !k.mine.d) k.set({ d: 1 }); });
     const big = `<p class="big" style="overflow-wrap:anywhere">${L.toUpperCase()}</p>`;
-    if (m.d && t.d) { const W = p => (c.V[p].w || []).filter(w => !(c.V[opp(p)].no || []).includes(w)), pts = p => W(p).reduce((s, w) => s + (W(opp(p)).includes(w) ? 1 : 2), 0), x = pts('a'), y = pts('b'); return { over: true, st: `${wins(x > y ? 'a' : y > x ? 'b' : 'd')} ${x} : ${y}`, html: big + `<div class="ends" style="align-items:start">${['a', 'b'].map(p => `<div style="flex:1"><p>${NAMES[p]}</p>${(c.V[p].w || []).map(w => (p === c.op ? btn('no', w, esc(w), W(p).includes(w) ? 'q' : '', false) : `<p>${W(p).includes(w) ? esc(w) : '<s>' + esc(w) + '</s>'}</p>`)).join(' ')}</div>`).join('')}</div>` }; }
+    if (m.d && t.d) { const bad = [...(c.V.a.no || []), ...(c.V.b.no || [])], W = p => (c.V[p].w || []).filter(w => !bad.includes(w)), pts = p => W(p).reduce((s, w) => s + (W(opp(p)).includes(w) ? 1 : 2), 0), x = pts('a'), y = pts('b'); return { over: true, st: `${wins(x > y ? 'a' : y > x ? 'b' : 'd')} ${x} : ${y}`, html: big + `<div class="ends" style="align-items:start">${['a', 'b'].map(p => `<div style="flex:1"><p>${NAMES[p]}</p>${(c.V[p].w || []).map(w => (p === c.op ? btn('no', w, esc(w), W(p).includes(w) ? 'q' : '', false) : `<p>${W(p).includes(w) ? esc(w) : '<s>' + esc(w) + '</s>'}</p>`)).join(' ')}</div>`).join('')}</div>` }; }
     if (!m.s) return { st: 'Готовы?', html: '<p>Слово откроется вместе с таймером</p>' + btn('go', '', 'Начать') };
     return { st: m.d || left <= 0 ? 'Время вышло' : `${Math.max(0, left)} с. Слов: ${(m.w || []).length}`, html: big + (m.d ? wait(c) : form('w', 'sw', 'Добавить', 'Слово', 'text', 20) + (c.ui.e ? `<p>${c.ui.e}</p>` : '')) + `<p>${(m.w || []).map(esc).join(', ')}</p>` };
   },
@@ -213,7 +213,7 @@ nw({ id: 'glaz', name: 'Глаз-алмаз', pic: '👀💎', c: '#ffd6a5', sho
     if (m.t && t.t) return { over: true, st: wins(c.V.a.t < c.V.b.t ? 'a' : c.V.b.t < c.V.a.t ? 'b' : 'd'), html: `<p class="big">Даур: ${sec(c.V.a)} с<br>Амина: ${sec(c.V.b)} с</p>` };
     if (m.t) return { st: `Твоё время: ${sec(m)} с`, html: wait(c) };
     if (!m.s) return { st: 'Готовы?', html: btn('go', '', 'Начать') };
-    const z = this.card(c, k), g = l => `<div class="grid" style="grid-template-columns:repeat(3,1fr);max-width:260px;background:#0d3a38;padding:8px;border-radius:14px">${l.map(e => `<button data-a="p" data-v="${e}" style="font-size:36px;background:#fff6e3">${e}</button>`).join('')}</div>`;
+    const z = this.card(c, k), g = l => `<div class="grid" style="grid-template-columns:repeat(3,1fr);max-width:min(260px,33vh);background:#0d3a38;padding:8px;border-radius:14px">${l.map(e => `<button data-a="p" data-v="${e}" style="font-size:36px;background:#fff6e3">${e}</button>`).join('')}</div>`;
     return { st: `${k + 1} из 10. Время: ${Math.floor((Date.now() - m.s) / 1000 + (m.x || 0) * 3)} с`, html: `<div class="row">${g(z.x)}${g(z.y)}</div>` };
   },
   act(c, a, v) { const m = c.mine, k = m.k || 0; if (a === 'go' && !m.s) return c.set({ s: Date.now() }); if (a !== 'p' || !m.s || m.t) return; if (v !== this.card(c, k).com) return c.set({ x: (m.x || 0) + 1 }); c.set(k === 9 ? { k: 10, t: Math.max(1, Date.now() - m.s + (m.x || 0) * 3000) } : { k: k + 1 }); } });

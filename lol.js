@@ -196,6 +196,6 @@ lol({ id: 'fotorobot', name: 'Фоторобот', pic: '🕵️👺', c: '#9fe3
     if (!m.t) return { st: 'Опиши подозреваемого', html: `<div style="width:min(70%,240px)">${FACE.svg(this.sus(c, c.me))}</div>${form('t', 'ft', 'Отправить', 'Лысый, нос картошкой…', 'text', 160)}` };
     if (!t.t || m.f) return { st: m.f ? 'Фоторобот готов' : 'Описание отправлено', html: wait(c) };
     u.f ??= [0, 0, 0, 0, 0, 0, 0];
-    return { st: 'Собери по описанию', html: `<p class="say ${c.op}">${esc(t.t)}</p><div style="width:min(60%,210px)">${FACE.svg(u.f)}</div><div class="parts">${FACE.part.map((x, i) => `${btn('l', i, '‹', 'q')}<span>${x} <small>${u.f[i] + 1}/${FACE.n[i]}</small></span>${btn('g', i, '›', 'q')}`).join('')}</div>${btn('done', '', 'Это он!')}` };
+    return { st: 'Собери по описанию', html: `<p class="say ${c.op}">${esc(t.t)}</p><div class="robo">${FACE.svg(u.f)}</div><div class="parts">${FACE.part.map((x, i) => `${btn('l', i, '‹', 'q')}<span>${x} <small>${u.f[i] + 1}/${FACE.n[i]}</small></span>${btn('g', i, '›', 'q')}`).join('')}</div>${btn('done', '', 'Это он!')}` };
   },
   act(c, a, v) { const u = c.ui; if (a === 't' && !c.mine.t) return c.set({ t: v }); if (!u.f || !c.their.t || c.mine.f) return; if (a === 'done') return c.set({ f: u.f }); if (a === 'l' || a === 'g') { const n = FACE.n[+v]; u.f = u.f.map((x, i) => (i === +v ? (x + (a === 'g' ? 1 : n - 1)) % n : x)); c.draw(); } } });

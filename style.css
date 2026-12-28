@@ -75,3 +75,12 @@ body.kury::after{content:"🐔🐓🐔\A🐓🐔🐓\A🐔🐓🐔";white-space:
 .tale,.joke p,.stage p{overflow-wrap:anywhere}.duo>*{min-width:0}
 .pranks{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;width:100%;max-width:400px}.pranks button{padding:0 4px;font-size:13px;min-height:44px}
 .inks button.on{border-color:#ffcf5c;outline:3px solid #ffcf5c}
+
+.card span{font-size:17px;letter-spacing:-.3px}.list>div>*{min-width:min-content;overflow-wrap:break-word}
+.six{display:grid;grid-template-columns:repeat(6,minmax(0,52px));gap:8px;justify-content:center;width:100%}
+.robo{width:min(60%,210px);position:sticky;top:56px;z-index:2}
+.rope>span{align-self:flex-start}.lcat{top:36px}details .q{margin-top:10px}
+@media(max-width:480px){body.ingame main{padding-left:8px;padding-right:8px}}
+@media(max-height:700px){body.ingame h1{font-size:24px;margin:2px 0 6px}body.ingame details{padding:4px 12px;margin-bottom:4px}body.ingame #st{margin:6px 0}body.ingame main{padding-top:6px}body.ingame .stage{gap:8px}}
+@media(max-width:400px){body.ingame #chb{left:138px;padding:0 10px}body #chb b{margin-left:5px;padding:2px 6px}#net{font-size:13px}}
+@media(prefers-reduced-motion:reduce){.blob.poke{animation:none}}
