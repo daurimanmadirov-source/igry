@@ -62,9 +62,10 @@ function render() {
   $('home').hidden = !g; $('me').hidden = !!g; $('me').textContent = 'Ты: ' + NAMES[role] + '. Сменить';
   const pg = here && peerIn !== (gid || '') && (peerIn === 'shashki' ? { name: 'Шашки' } : GAMES.find(x => x.id === peerIn));
   const clash = !here && Date.now() - clashAt < 20000;
-  $('call').hidden = !pg && !clash; if (clash) { $('call').textContent = `В комнате два раза «${NAMES[role]}». Если ты ${pal}, нажми сюда`; $('call').href = '#' + room + (role === 'a' ? '.amina' : '.daur'); } else if (pg) { $('call').textContent = pal + ' сейчас в игре «' + pg.name + '». Зайти'; $('call').href = peerIn === 'shashki' ? 'shashki.html?v=10#' + room : '#' + room + '.' + peerIn; }
+  $('call').hidden = !pg && !clash; if (clash) { $('call').textContent = `В комнате два раза «${NAMES[role]}». Если ты ${pal}, нажми сюда`; $('call').href = '#' + room + (role === 'a' ? '.amina' : '.daur'); } else if (pg) { $('call').textContent = pal + ' сейчас в игре «' + pg.name + '». Зайти'; $('call').href = peerIn === 'shashki' ? 'shashki.html?v=11#' + room : '#' + room + '.' + peerIn; }
   let html, after, st;
-  if (!g) { html = catalog(); document.title = 'Игры на двоих'; endKey = ''; }
+  if (g?.adult && !mem.get('adult')) { html = `<h1>${g.name}</h1><div class="stage"><p class="dice">🔞</p><p class="huge">Тут пошлые шутки и нескромные вопросы</p>${btn('_adult', '', 'Мне есть 18, поехали')}<a class="q" href="#${room}">Верните к приличным</a></div>`; document.title = g.name; }
+  else if (!g) { html = catalog(); document.title = 'Игры на двоих'; endKey = ''; }
   else {
     const c = ctx(g), held = frozen && frozen.g === g.id && frozen.n < c.n; let v;
     if (held) v = frozen.v; else try { v = g.view(c); } catch (e) { console.error(e); v = { st: 'Партия сбилась', html: '', over: true }; }
@@ -73,7 +74,7 @@ function render() {
     html = `<h1>${g.name}</h1><details${mem.get('seen' + g.id) ? '' : ' open'}><summary>Как играть</summary><p>${g.how}</p>${v.over ? '' : btn('_restart', '', 'Начать заново', 'q')}</details><div id="st" role="status"></div><div class="stage">${v.html}${!v.over && (/class="wt/.test(v.html) || v.st.startsWith('Ходит ')) ? btn('_call', '', '👋 Позвать ' + (role === 'a' ? 'Амину' : 'Даура'), 'q') : ''}</div>${v.over ? `${/побеждает/.test(v.st) ? `<p class="fine"><b>Наказание проигравшему</b>${frozen.fine}</p>` : ''}<div class="row">${held ? btn('_next', '', pal + ' зовёт на новую партию') : btn('_again', '', 'Ещё раз')}${btn('_rnd', '', '🎰 Другая игра', 'q')}</div>` : ''}`;
     after = v.after; st = v.st; document.title = g.name;
   }
-  if (stroke && g && $('app').dataset.g === gid) { if ($('st').textContent !== st) $('st').textContent = st; return; } // не рвём линию на полпути
+  if (stroke && g && $('app').dataset.g === gid) { if ($('st') && $('st').textContent !== st) $('st').textContent = st; return; } // не рвём линию на полпути
   if (html !== lastHtml) {
     const keep = {}, f = document.activeElement?.id, det = $('app').querySelector('details')?.open;
     $('app').querySelectorAll('input[id]').forEach(i => keep[i.id] = i.value);
@@ -83,7 +84,7 @@ function render() {
     for (const i in keep) if ($(i)) $(i).value = keep[i];
     if (f && $(f) && $(f).tagName === 'INPUT') $(f).focus();
   }
-  if (g && $('st').textContent !== st) $('st').textContent = st;
+  if (g && $('st') && $('st').textContent !== st) $('st').textContent = st;
   after?.();
 }
 function html0(h) { if (h !== lastHtml) $('app').innerHTML = lastHtml = h; }
@@ -94,19 +95,20 @@ const HERO = `<svg class="hero" viewBox="0 0 420 170" role="img" aria-label="Д�
 function look(e) { document.querySelectorAll('.eye').forEach(i => { const o = i.dataset, x = +(o.x ??= i.getAttribute('cx')), y = +(o.y ??= i.getAttribute('cy')), r = i.ownerSVGElement.getBoundingClientRect(), k = r.width / 420, dx = e.clientX - r.left - x * k, dy = e.clientY - r.top - y * k, d = Math.hypot(dx, dy) || 1, m = Math.min(7, d / 20); i.setAttribute('cx', x + dx / d * m); i.setAttribute('cy', y + dy / d * m); }); }
 addEventListener('pointermove', look, { passive: true }); addEventListener('pointerdown', look, { passive: true });
 function roll(el) {
-  if (rolling) return; const L = GAMES.filter(g => g.id !== gid && (g.fun || Math.random() < .4)); let k = 0;
+  if (rolling) return; const L = GAMES.filter(g => g.id !== gid && (g.sec || Math.random() < .35)); let k = 0;
   rolling = setInterval(() => { const g = L[Math.floor(Math.random() * L.length)]; if (el.isConnected) el.textContent = '🎰 ' + g.name; Fun.snd('pop'); if (++k > 12) { clearInterval(rolling); rolling = 0; location.hash = room + '.' + g.id; } }, 90);
 }
 function catalog() {
-  const card = (g, i) => `<a class="card" style="--c:${g.c};--r:${[-1.2, .8, -.5, 1.3][i % 4]}deg" href="${g.href || '#' + room + '.' + g.id}"><b>${g.pic}</b><span>${g.name}</span>${g.isNew && g.fun ? '<em>новая</em>' : ''}<small>${g.short}</small></a>`;
-  const sh = { id: 'shashki', name: 'Шашки', pic: '⚫⚪', c: '#f1d9b0', short: 'Русские, по всем правилам', href: 'shashki.html?v=10#' + room };
+  const card = (g, i) => `<a class="card" style="--c:${g.c};--r:${[-1.2, .8, -.5, 1.3][i % 4]}deg" href="${g.href || '#' + room + '.' + g.id}"><b>${g.pic}</b><span>${g.name}</span>${g.sec ? '<em>новая</em>' : ''}<small>${g.short}</small></a>`;
+  const sh = { id: 'shashki', name: 'Шашки', pic: '⚫⚪', c: '#f1d9b0', short: 'Русские, по всем правилам', href: 'shashki.html?v=11#' + room };
   const sec = (t, l) => `<h2>${t}</h2><div class="cards">${l.map(card).join('')}</div>`;
   return `<h1 class="logo">Игры на двоих</h1>${HERO}<div class="row top">${btn('_rnd', '', '🎰 Случайная игра', 'mega2')}${btn('_copy', '', 'Скопировать ссылку для ' + (role === 'a' ? 'Амины' : 'Даура'), 'q')}</div>
-  ${sec('Поржать', GAMES.filter(g => g.fun))}${sec('Вместе', GAMES.filter(g => g.co && !g.fun))}${sec('Друг против друга', [...GAMES.filter(g => !g.co && !g.fun), sh])}`;
+  ${sec('Погорячее 18+', GAMES.filter(g => g.sec === 'hot'))}${sec('По душам', GAMES.filter(g => g.sec === 'deep'))}${sec('Подурачиться', GAMES.filter(g => g.fun))}${sec('Вместе', GAMES.filter(g => g.co && !g.fun && !g.sec))}${sec('Друг против друга', [...GAMES.filter(g => !g.co && !g.fun && !g.sec), sh])}`;
 }
 function act(a, v, el) {
   if (a === '_role') return setRole(v, Math.max(Date.now(), rtSeen + 1));
   if (a === '_copy') { const u = location.href.split('#')[0] + '#' + room + (role === 'a' ? '.amina' : '.daur'); navigator.clipboard.writeText(u).then(() => el.textContent = 'Скопировано', () => prompt('Скопируй ссылку', u)); return; }
+  if (a === '_adult') { mem.set('adult', 1); return render(); }
   if (a === '_rnd') return roll(el);
   if (a === '_call') { if (Date.now() - calledAt < 4000) return; calledAt = Date.now(); net?.ping({ id: myId, role, g: gid, fx: '👋', fi: Net.rnd(4) }); Fun.snd('pop'); el.textContent = Date.now() - peerAt < 20000 ? 'Сигнал отправлен' : pal() + ' не в сети'; setTimeout(() => { if (el.isConnected) { lastHtml = null; render(); } }, 2500); return; }
   if (a === '_poke') { Fun.snd('🐔'); el.classList.remove('poke'); void el.getBoundingClientRect(); el.classList.add('poke'); return; }
@@ -114,7 +116,7 @@ function act(a, v, el) {
   const c = ctx(g);
   if (a === '_next') { frozen = null; return render(); }
   if (a === '_restart') { if (confirm('Начать новую партию? Текущая сбросится у обоих.')) { frozen = null; c.write(c.n + 1, {}); } return; }
-  if (['ok', 'go', 'start'].includes(a)) { const d = $('app').querySelector('details'); if (d) d.open = false; mem.set('seen' + g.id, 1); }
+  if (!a.startsWith('_') && !['ink', 'undo'].includes(a)) { const d = $('app').querySelector('details'); if (d) d.open = false; mem.set('seen' + g.id, 1); }
   if (a === '_again') { frozen = null; return c.write(c.n + 1, {}); }
   if (frozen && frozen.g === g.id && frozen.n < c.n) return;
   try { g.act(c, a, v, el); } catch (e) { console.error(e); }

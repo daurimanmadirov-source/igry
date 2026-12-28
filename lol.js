@@ -14,7 +14,7 @@ const TALES = [
 ];
 lol({ id: 'bred', name: 'Бредогенератор', pic: '🤪📖', c: '#ffcf5c', short: 'Слова вслепую, потом история про вас',
   how: 'Каждый вписывает слова по подсказке, не зная, для чего они. Потом слова подставляются в историю про вас двоих. Чем нелепее слова, тем смешнее.',
-  tale(c) { const [t, s] = TALES[Math.floor(c.rng()() * TALES.length)], q = []; s.replace(/\{([^|]+)\|([^}]+)\}/g, (_, a, b) => q.push([a, b])); return { t, s, q, my: p => range(q.length).filter(i => (i % 2 === 0) === (p === c.first)) }; },
+  tale(c) { const [t, s] = shuffle(this.T || TALES, c.rng())[0], q = []; s.replace(/\{([^|]+)\|([^}]+)\}/g, (_, a, b) => q.push([a, b])); return { t, s, q, my: p => range(q.length).filter(i => (i % 2 === 0) === (p === c.first)) }; },
   view(c) {
     const z = this.tale(c), w = c.mine.w || [], my = z.my(c.me), th = z.my(c.op), tw = c.their.w || [];
     if (w.length >= my.length && tw.length >= th.length) { let i = 0; const val = k => (my.includes(k) ? [c.me, w[my.indexOf(k)]] : [c.op, tw[th.indexOf(k)]]); return { over: true, st: z.t, html: `<div class="paper tale">${esc(z.s).replace(/\{[^}]+\}/g, () => { const [p, x] = val(i++); return `<mark class="${p}">${esc(x)}</mark>`; })}</div><p class="dim">Жёлтым слова Даура, коралловым слова Амины</p>` }; }
@@ -33,7 +33,7 @@ const jokes = ({ list, show, ask, max = 90, ...g }) => lol({ ...g, R: 5,
     const pts = p => S(opp(p)).slice(0, i).reduce((x, y) => x + y, 0), line = k => `<div class="joke">${show(L[k])}${['a', 'b'].map(p => `<p class="say ${p}"><b>${NAMES[p]}:</b> ${esc(T(p)[k] || '')} <span>${RATE[S(opp(p))[k]] || ''}</span></p>`).join('')}</div>`;
     if (i >= this.R) { const x = pts('a'), y = pts('b'); return { over: true, st: `${wins(x > y ? 'a' : y > x ? 'b' : 'd')} ${x} : ${y}`, html: range(i).map(line).join('') }; }
     const st = `Раунд ${i + 1} из ${this.R}. Даур ${pts('a')} : ${pts('b')} Амина`, prev = i ? '<p class="dim">Прошлый раунд</p>' + line(i - 1) : '';
-    if (T(c.me)[i] === undefined) return { st, html: `${show(L[i])}${form('t', g.id + i, 'Готово', ask, 'text', max)}${prev}` };
+    if (T(c.me)[i] === undefined) return { st, html: `${show(L[i])}${g.input ? g.input(c, i) : form('t', g.id + i, 'Готово', ask, 'text', max)}${prev}` };
     if (T(c.op)[i] === undefined) return { st, html: `${show(L[i])}<p class="say ${c.me}">${esc(T(c.me)[i])}</p>${wait(c)}` };
     const his = `<p class="say ${c.op} huge">${esc(T(c.op)[i])}</p>`;
     return { st, html: `${show(L[i])}${his}${S(c.me)[i] === undefined ? `<p class="dim">Насколько смешно?</p><div class="row">${RATE.map((e, k) => `<button data-a="r" data-v="${k}" class="q" style="font-size:34px;min-height:64px" aria-label="Оценка ${k}">${e}</button>`).join('')}</div>` : wait(c)}` };
