@@ -2,7 +2,7 @@
 <html lang="ru"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex"><meta name="referrer" content="no-referrer">
-<title>Шашки на двоих</title>
+<title>Шашки на двоих</title><link rel="stylesheet" href="fun.css?v=7">
 <style>
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%;margin:0}
@@ -41,7 +41,7 @@ main{width:min(100vw - 20px,100dvh - 210px,680px);min-width:290px;display:grid;g
   <button id="resign" class="q" hidden>Сдаться</button>
  </div>
 </main>
-<script src="rules.js?v=6"></script><script src="net.js?v=6"></script><script src="chat.js?v=6"></script>
+<script src="rules.js?v=7"></script><script src="net.js?v=7"></script><script src="chat.js?v=7"></script><script src="fun.js?v=7"></script>
 <script>
 {
 const $ = id => document.getElementById(id), G = 'shashki';
@@ -129,11 +129,12 @@ $('seat').onclick = () => commit({ b: me });
 $('again').onclick = () => commit({ n: S.n + 1, m: [], res: null });
 let sure = 0;
 $('resign').onclick = e => { if (Date.now() - sure < 3000) { sure = 0; e.target.textContent = 'Сдаться'; return commit({ res: Rules.other(colour()) }); } sure = Date.now(); e.target.textContent = 'Точно сдаться?'; setTimeout(() => e.target.textContent = 'Сдаться', 3000); };
+Fun.init({ role: () => role, send: k => net?.ping({ id: me, role, g: G, fx: k }) });
 Chat.init({ room, role: () => role, save: (s, d) => net?.save(s, d) });
 draw();
 Net.join(room, {
   state(sub, o) { if (Chat.state(sub, o)) return; if (sub === G) take(o); },
-  ping(o) { if (o.id === me) return; Chat.peer(o.c); if (!o.role || o.role !== role) peer = Date.now(); if (o.g !== undefined && o.g !== G) { draw(); return; } if (S && (!o.r || JSON.stringify(o.r) !== JSON.stringify(rank(S)))) net.save(G, S); draw(); },
+  ping(o) { if (o.id === me) return; if (o.fx) { if (o.role !== role) Fun.hit(o.fx, o.role); return; } Chat.peer(o.c); if (!o.role || o.role !== role) peer = Date.now(); if (o.g !== undefined && o.g !== G) { draw(); return; } if (S && (!o.r || JSON.stringify(o.r) !== JSON.stringify(rank(S)))) net.save(G, S); draw(); },
   up(v) { online = v; if (v && net) hello(); draw(); }
 }).then(n => { net = n; hello(); });
 function hello() { if (S.rev) net.save(G, S); net.ping({ id: me, role, c: Chat.revs(), rt: mem.get(room + 'roleAt') || 0, g: G, r: rank(S) }); }

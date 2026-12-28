@@ -1,0 +1,15 @@
+#fxb{position:fixed;left:14px;bottom:calc(14px + env(safe-area-inset-bottom,0px));z-index:21}#fxb[hidden],#fxl[hidden]{display:none}
+#fxo{width:52px;min-height:52px;height:52px;padding:0;border:0;border-radius:50%;background:#fff6e3;font-size:26px;box-shadow:0 4px 0 #0d3a38;cursor:pointer}
+#fxl{position:absolute;left:0;bottom:62px;display:grid;grid-template-columns:repeat(4,52px);gap:6px;padding:10px;background:#0d3a38;border-radius:18px;box-shadow:0 8px 30px #0008}
+#fxl button{width:52px;min-height:52px;height:52px;padding:0;border:0;border-radius:14px;background:#14524f;font-size:28px;cursor:pointer}#fxl button:active{transform:scale(.85)}
+body.ingame #fxb{left:92px;bottom:auto;top:4px}body.ingame #fxo{width:44px;height:44px;min-height:44px;font-size:22px;box-shadow:none}body.ingame #fxl{left:-78px;bottom:auto;top:52px}
+.fx,.fx1,.fxs,.fxn{position:fixed;pointer-events:none;z-index:60}.fx{inset:0;overflow:hidden}.fx span{position:absolute;top:-60px;animation:fall linear both}
+@keyframes fall{to{transform:translateY(112vh) rotate(500deg)}}
+.fxn{left:50%;top:64px;transform:translateX(-50%);background:#1d1b1a;color:#fff;border-radius:20px;padding:8px 18px;font:700 16px system-ui,sans-serif;white-space:nowrap}
+.fxs{font-size:36px;animation:toss .8s ease-in both}@keyframes toss{to{transform:translate(40vw,-60vh) scale(.2) rotate(500deg);opacity:0}}
+.splat{width:210px;animation:splat 3.6s both}.splat path{fill:#e5402f}.pie path{fill:#fff3d6;stroke:#e8b96a;stroke-width:3}
+@keyframes splat{0%{transform:scale(4);opacity:0}7%{transform:scale(1);opacity:.95}70%{transform:translateY(20px);opacity:.95}100%{transform:translateY(160px);opacity:0}}
+.kiss{left:50%;top:40%;font-size:150px;animation:kiss 2.4s both}@keyframes kiss{0%{transform:translate(-50%,-50%) scale(0)}25%{transform:translate(-50%,-50%) scale(1.4) rotate(-12deg)}70%{transform:translate(-50%,-50%) scale(1.1)}100%{transform:translate(-50%,-50%) scale(2.6);opacity:0}}
+.hen{bottom:10%;left:-120px;font-size:96px;animation:hen 2.6s linear both}@keyframes hen{0%{transform:translateX(120vw) translateY(0)}20%{transform:translateX(95vw) translateY(-50px)}40%{transform:translateX(70vw)}60%{transform:translateX(45vw) translateY(-60px)}80%{transform:translateX(20vw)}100%{transform:translateX(-10vw) translateY(-30px)}}
+.boo{left:50%;top:45%;font-size:min(70vw,420px);line-height:1;animation:boo 1.8s both}@keyframes boo{0%{transform:translate(-50%,-50%) scale(0)}18%{transform:translate(-50%,-50%) scale(1.15)}30%{transform:translate(-50%,-50%) rotate(8deg)}45%{transform:translate(-50%,-50%) rotate(-8deg)}100%{transform:translate(-50%,-50%) scale(1.3);opacity:0}}
+@media(prefers-reduced-motion:reduce){.fxs{animation:none;display:none}}

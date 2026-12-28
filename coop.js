@@ -1,6 +1,6 @@
 // Игры, где Даур и Амина решают задачу вместе
 const co = g => GAMES.push({ co: true, ...g });
-const wait = c => `<p class="dim">Готово. Ждём: ${NAMES[c.op]}</p>`;
+const wait = c => `<p class="dim">Ждём: ${NAMES[c.op]}</p>`;
 const at = (o, i) => (o || {})[i];
 
 co({ id: 'telepat', name: 'Телепатия', pic: '🧠⚡', c: '#ffcf5c', short: 'Придите к одному слову',
