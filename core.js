@@ -54,7 +54,7 @@ function render() {
   $('net').className = online && here ? 'on' : '';
   $('home').hidden = !g;
   const pg = here && peerIn !== (gid || '') && (peerIn === 'shashki' ? { name: 'Шашки' } : GAMES.find(x => x.id === peerIn));
-  $('call').hidden = !pg; if (pg) { $('call').textContent = pal + ' сейчас в игре «' + pg.name + '». Зайти'; $('call').href = peerIn === 'shashki' ? 'shashki.html#' + room : '#' + room + '.' + peerIn; }
+  $('call').hidden = !pg; if (pg) { $('call').textContent = pal + ' сейчас в игре «' + pg.name + '». Зайти'; $('call').href = peerIn === 'shashki' ? 'shashki.html?v=3#' + room : '#' + room + '.' + peerIn; }
   let html, after, st;
   if (!g) { html = catalog(); document.title = 'Игры на двоих'; }
   else {
@@ -79,7 +79,7 @@ function html0(h) { if (h !== lastHtml) $('app').innerHTML = lastHtml = h; }
 function setRole(r, t) { role = r; roleAt = t; mem.set(room + 'role', r); mem.set(room + 'roleAt', t); ping(); render(); }
 function catalog() {
   const card = g => `<a class="card" style="--c:${g.c}" href="${g.href || '#' + room + '.' + g.id}"><b>${g.pic}</b><span>${g.name}</span><small>${g.short}</small></a>`;
-  const sh = { id: 'shashki', name: 'Шашки', pic: '⚫⚪', c: '#f1d9b0', short: 'Русские, по всем правилам', href: 'shashki.html#' + room };
+  const sh = { id: 'shashki', name: 'Шашки', pic: '⚫⚪', c: '#f1d9b0', short: 'Русские, по всем правилам', href: 'shashki.html?v=3#' + room };
   return `<h1>Игры на двоих</h1><div class="row">${btn('_copy', '', 'Скопировать ссылку для ' + (role === 'a' ? 'Амины' : 'Даура'))}</div>
   <h2>Вместе</h2><div class="cards">${GAMES.filter(g => g.co).map(card).join('')}</div>
   <h2>Друг против друга</h2><div class="cards">${[...GAMES.filter(g => !g.co), sh].map(card).join('')}</div>

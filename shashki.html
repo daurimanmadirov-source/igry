@@ -30,7 +30,7 @@ main{width:min(100vw - 20px,100dvh - 210px,680px);min-width:290px;display:grid;g
 @media(prefers-reduced-motion:reduce){.p{transition:none}}
 </style></head><body>
 <main>
- <a id="home" href="./">← Все игры</a>
+ <a id="home" href="vse.html">← Все игры</a>
  <div id="status" role="status">Подключаюсь…</div>
  <div id="board"></div>
  <div id="who"></div>
@@ -41,21 +41,21 @@ main{width:min(100vw - 20px,100dvh - 210px,680px);min-width:290px;display:grid;g
   <button id="resign" class="q" hidden>Сдаться</button>
  </div>
 </main>
-<script src="rules.js"></script><script src="net.js"></script>
+<script src="rules.js?v=3"></script><script src="net.js?v=3"></script>
 <script>
 {
 const $ = id => document.getElementById(id), G = 'shashki';
 const mem = { get(k) { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} } };
 let room = location.hash.slice(1), host = false;
-if (!/^[0-9a-f]{20}$/.test(room)) { location.replace('./'); throw 'нет комнаты'; }
-document.getElementById('home').href = './#' + room;
+if (!/^[0-9a-f]{20}$/.test(room)) { location.replace('vse.html'); throw 'нет комнаты'; }
+document.getElementById('home').href = 'vse.html#' + room;
 addEventListener('hashchange', () => location.reload());
 let me = mem.get('me'); if (!me) mem.set('me', me = Net.rnd(6));
 
 // n: номер партии, a/b: игроки, m: ходы, res: сдача. Белыми в нечётных партиях играет a.
 let S = mem.get(room + G);
 let role = mem.get(room + 'role');
-if (!role) { location.replace('./#' + room); throw 'сначала выбрать имя'; }
+if (!role) { location.replace('vse.html#' + room); throw 'сначала выбрать имя'; }
 S ||= { n: 1, a: 'a', b: 'b', m: [], res: null, rev: 0 };
 let game = Rules.replay(S ? S.m : []), pick = [], net = null, online = false, peer = 0;
 const rank = s => [s.n, s.res ? 1 : 0, s.m.length, s.rev];
@@ -124,7 +124,7 @@ function draw() {
   $('copy').hidden = !S || !!S.b; $('seat').hidden = !S || !S.b || !!mine;
   $('again').hidden = !mine || !end; $('resign').hidden = !mine || !S.b || !!end;
 }
-$('copy').onclick = async e => { const b = e.target; try { await navigator.clipboard.writeText(location.href); b.textContent = 'Скопировано'; } catch { b.textContent = 'Скопируй адрес из строки браузера'; } setTimeout(() => b.textContent = 'Скопировать ссылку', 2500); };
+$('copy').onclick = async e => { const b = e.target; try { await navigator.clipboard.writeText(new URL('vse.html#' + room, location.href).href); b.textContent = 'Скопировано'; } catch { b.textContent = 'Скопируй адрес из строки браузера'; } setTimeout(() => b.textContent = 'Скопировать ссылку', 2500); };
 $('seat').onclick = () => commit({ b: me });
 $('again').onclick = () => commit({ n: S.n + 1, m: [], res: null });
 let sure = 0;
