@@ -41,7 +41,7 @@ main{width:min(100vw - 20px,100dvh - 210px,680px);min-width:290px;display:grid;g
   <button id="resign" class="q" hidden>Сдаться</button>
  </div>
 </main>
-<script src="rules.js?v=3"></script><script src="net.js?v=3"></script>
+<script src="rules.js?v=5"></script><script src="net.js?v=5"></script><script src="chat.js?v=5"></script>
 <script>
 {
 const $ = id => document.getElementById(id), G = 'shashki';
@@ -124,20 +124,21 @@ function draw() {
   $('copy').hidden = !S || !!S.b; $('seat').hidden = !S || !S.b || !!mine;
   $('again').hidden = !mine || !end; $('resign').hidden = !mine || !S.b || !!end;
 }
-$('copy').onclick = async e => { const b = e.target; try { await navigator.clipboard.writeText(new URL('vse.html#' + room, location.href).href); b.textContent = 'Скопировано'; } catch { b.textContent = 'Скопируй адрес из строки браузера'; } setTimeout(() => b.textContent = 'Скопировать ссылку', 2500); };
+$('copy').onclick = async e => { const b = e.target; try { await navigator.clipboard.writeText(new URL('vse.html#' + room + (role === 'a' ? '.amina' : '.daur'), location.href).href); b.textContent = 'Скопировано'; } catch { b.textContent = 'Скопируй адрес из строки браузера'; } setTimeout(() => b.textContent = 'Скопировать ссылку', 2500); };
 $('seat').onclick = () => commit({ b: me });
 $('again').onclick = () => commit({ n: S.n + 1, m: [], res: null });
 let sure = 0;
 $('resign').onclick = e => { if (Date.now() - sure < 3000) { sure = 0; e.target.textContent = 'Сдаться'; return commit({ res: Rules.other(colour()) }); } sure = Date.now(); e.target.textContent = 'Точно сдаться?'; setTimeout(() => e.target.textContent = 'Сдаться', 3000); };
+Chat.init({ room, role: () => role, save: (s, d) => net?.save(s, d) });
 draw();
 Net.join(room, {
-  state(sub, o) { if (sub === G) take(o); },
-  ping(o) { if (o.id === me) return; if (!o.role || o.role !== role) peer = Date.now(); if (o.g !== undefined && o.g !== G) { draw(); return; } if (S && (!o.r || JSON.stringify(o.r) !== JSON.stringify(rank(S)))) net.save(G, S); draw(); },
+  state(sub, o) { if (Chat.state(sub, o)) return; if (sub === G) take(o); },
+  ping(o) { if (o.id === me) return; Chat.peer(o.c); if (!o.role || o.role !== role) peer = Date.now(); if (o.g !== undefined && o.g !== G) { draw(); return; } if (S && (!o.r || JSON.stringify(o.r) !== JSON.stringify(rank(S)))) net.save(G, S); draw(); },
   up(v) { online = v; if (v && net) hello(); draw(); }
 }).then(n => { net = n; hello(); });
-function hello() { if (S.rev) net.save(G, S); net.ping({ id: me, role, rt: mem.get(room + 'roleAt') || 0, g: G, r: rank(S) }); }
-setInterval(() => { net?.ping({ id: me, role, rt: mem.get(room + 'roleAt') || 0, g: G, r: rank(S) }); draw(); }, 6000);
-document.addEventListener('visibilitychange', () => { if (!document.hidden) net?.ping({ id: me, role, rt: mem.get(room + 'roleAt') || 0, g: G, r: rank(S) }); });
+function hello() { if (S.rev) net.save(G, S); net.ping({ id: me, role, c: Chat.revs(), rt: mem.get(room + 'roleAt') || 0, g: G, r: rank(S) }); }
+setInterval(() => { net?.ping({ id: me, role, c: Chat.revs(), rt: mem.get(room + 'roleAt') || 0, g: G, r: rank(S) }); draw(); }, 6000);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) net?.ping({ id: me, role, c: Chat.revs(), rt: mem.get(room + 'roleAt') || 0, g: G, r: rank(S) }); });
 if (!S.b) commit({ b: S.a === me ? 'b' : me });
 }
 </script></body></html>

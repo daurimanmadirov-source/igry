@@ -24,7 +24,12 @@ const wins = p => (p === 'd' ? 'Ничья' : NAMES[p] + ' побеждает!')
 
 const mem = { get(k) { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} } };
 let [room, gid] = location.hash.slice(1).split('.');
-if (!/^[0-9a-f]{20}$/.test(room)) { room = Net.rnd(10); gid = ''; history.replaceState(null, '', '#' + room); }
+const okRoom = r => /^[0-9a-f]{20}$/.test(r);
+if (!okRoom(room)) { room = okRoom(mem.get('lastRoom')) ? mem.get('lastRoom') : Net.rnd(10); gid = ''; history.replaceState(null, '', '#' + room); }
+mem.set('lastRoom', room);
+// Личная ссылка: #комната.daur или #комната.amina сразу выбирает имя
+const WHO = { daur: 'a', amina: 'b' };
+if (WHO[gid]) { if (mem.get(room + 'role') !== WHO[gid]) { mem.set(room + 'role', WHO[gid]); mem.set(room + 'roleAt', Date.now()); } gid = ''; history.replaceState(null, '', '#' + room); }
 let myId = mem.get('me'); if (!myId) mem.set('me', myId = Net.rnd(6));
 let role = mem.get(room + 'role'), roleAt = mem.get(room + 'roleAt') || 0;
 const docs = {}, uis = {};
@@ -48,13 +53,13 @@ function ctx(g) {
 const cur = () => GAMES.find(g => g.id === gid);
 
 function render() {
-  if (!role) { $('home').hidden = $('call').hidden = true; $('net').textContent = ''; html0(`<h1>Кто ты?</h1><div class="row pick">${btn('_role', 'a', NAMES.a)}${btn('_role', 'b', NAMES.b)}</div>`); return; }
+  if (!role) { $('home').hidden = $('call').hidden = $('me').hidden = true; $('net').textContent = ''; html0(`<h1>Кто ты?</h1><div class="row pick">${btn('_role', 'a', NAMES.a)}${btn('_role', 'b', NAMES.b)}</div>`); return; }
   const g = cur(), here = Date.now() - peerAt < 20000, pal = NAMES[opp(role)];
   $('net').textContent = !online ? 'Подключаюсь…' : here ? pal + ' в сети' : pal + ' не в сети';
   $('net').className = online && here ? 'on' : '';
-  $('home').hidden = !g;
+  $('home').hidden = !g; $('me').hidden = !!g; $('me').textContent = 'Ты: ' + NAMES[role] + '. Сменить';
   const pg = here && peerIn !== (gid || '') && (peerIn === 'shashki' ? { name: 'Шашки' } : GAMES.find(x => x.id === peerIn));
-  $('call').hidden = !pg; if (pg) { $('call').textContent = pal + ' сейчас в игре «' + pg.name + '». Зайти'; $('call').href = peerIn === 'shashki' ? 'shashki.html?v=3#' + room : '#' + room + '.' + peerIn; }
+  $('call').hidden = !pg; if (pg) { $('call').textContent = pal + ' сейчас в игре «' + pg.name + '». Зайти'; $('call').href = peerIn === 'shashki' ? 'shashki.html?v=5#' + room : '#' + room + '.' + peerIn; }
   let html, after, st;
   if (!g) { html = catalog(); document.title = 'Игры на двоих'; }
   else {
@@ -76,10 +81,10 @@ function render() {
   after?.();
 }
 function html0(h) { if (h !== lastHtml) $('app').innerHTML = lastHtml = h; }
-function setRole(r, t) { role = r; roleAt = t; mem.set(room + 'role', r); mem.set(room + 'roleAt', t); ping(); render(); }
+function setRole(r, t) { role = r; roleAt = t; mem.set(room + 'role', r); mem.set(room + 'roleAt', t); ping(); render(); Chat.draw(); }
 function catalog() {
   const card = g => `<a class="card" style="--c:${g.c}" href="${g.href || '#' + room + '.' + g.id}"><b>${g.pic}</b><span>${g.name}</span><small>${g.short}</small></a>`;
-  const sh = { id: 'shashki', name: 'Шашки', pic: '⚫⚪', c: '#f1d9b0', short: 'Русские, по всем правилам', href: 'shashki.html?v=3#' + room };
+  const sh = { id: 'shashki', name: 'Шашки', pic: '⚫⚪', c: '#f1d9b0', short: 'Русские, по всем правилам', href: 'shashki.html?v=5#' + room };
   return `<h1>Игры на двоих</h1><div class="row">${btn('_copy', '', 'Скопировать ссылку для ' + (role === 'a' ? 'Амины' : 'Даура'))}</div>
   <h2>Вместе</h2><div class="cards">${GAMES.filter(g => g.co).map(card).join('')}</div>
   <h2>Друг против друга</h2><div class="cards">${[...GAMES.filter(g => !g.co), sh].map(card).join('')}</div>
@@ -87,27 +92,30 @@ function catalog() {
 }
 function act(a, v, el) {
   if (a === '_role') return setRole(v, Date.now());
-  if (a === '_copy') { const u = location.href.split('#')[0] + '#' + room; navigator.clipboard.writeText(u).then(() => el.textContent = 'Скопировано', () => prompt('Скопируй ссылку', u)); return; }
+  if (a === '_copy') { const u = location.href.split('#')[0] + '#' + room + (role === 'a' ? '.amina' : '.daur'); navigator.clipboard.writeText(u).then(() => el.textContent = 'Скопировано', () => prompt('Скопируй ссылку', u)); return; }
   const g = cur(); if (!g) return;
   const c = ctx(g);
   if (a === '_again') return c.write(c.n + 1, {});
   try { g.act(c, a, v, el); } catch (e) { console.error(e); }
 }
+$('me').onclick = () => setRole(opp(role), Date.now());
 $('app').addEventListener('click', e => { const b = e.target.closest('[data-a]'); if (b && b.tagName !== 'FORM' && !b.disabled) act(b.dataset.a, b.dataset.v, b); });
 $('app').addEventListener('submit', e => { e.preventDefault(); const i = e.target.querySelector('input'), v = i.value.trim(); if (v) act(e.target.dataset.a, v, i); });
 $('app').addEventListener('toggle', e => { if (e.target.tagName === 'DETAILS' && !e.target.open && gid) mem.set('seen' + gid, 1); }, true);
 addEventListener('keydown', e => { const b = document.querySelector(`[data-key="${e.key}"]`); if (b && e.target.tagName !== 'INPUT') { e.preventDefault(); b.click(); } });
-addEventListener('hashchange', () => { const [r, g] = location.hash.slice(1).split('.'); if (r !== room) return location.reload(); gid = g || ''; lastHtml = null; scrollTo(0, 0); render(); ping(); });
+addEventListener('hashchange', () => { const [r, g] = location.hash.slice(1).split('.'); if (r !== room || WHO[g]) return location.reload(); gid = g || ''; lastHtml = null; scrollTo(0, 0); render(); ping(); });
 
 function ping() {
   if (!role) return;
   const r = {}; for (const g in docs) r[g] = [docs[g].a.r, docs[g].b.r];
-  net?.ping({ id: myId, role, rt: roleAt, g: gid || '', r: gid ? { [gid]: r[gid] || [0, 0] } : {} });
+  net?.ping({ id: myId, role, rt: roleAt, c: Chat.revs(), g: gid || '', r: gid ? { [gid]: r[gid] || [0, 0] } : {} });
 }
 function start() {
+  Chat.init({ room, role: () => role, save: (s, d) => net?.save(s, d) });
   render();
   Net.join(room, {
     state(sub, d) {
+      if (Chat.state(sub, d)) return;
       const [g, p] = sub.split('/');
       if (!GAMES.some(x => x.id === g) || !'ab'.includes(p || '-') || !d || !Number.isInteger(d.r) || !Number.isInteger(d.n) || !d.v || typeof d.v !== 'object') return;
       const old = docOf(g, p);
@@ -115,6 +123,7 @@ function start() {
     },
     ping(o) {
       if (!o || o.id === myId || !role) return;
+      Chat.peer(o.c);
       if (o.role === role && o.rt > roleAt) return setRole(opp(role), o.rt);
       if (o.role ? o.role !== role : true) { const g0 = peerIn; peerAt = Date.now(); peerIn = o.g ?? 'shashki'; if (g0 !== peerIn) ping(); }
       for (const g in o.r || {}) { if (!GAMES.some(x => x.id === g)) continue; ['a', 'b'].forEach((p, i) => { const d = docOf(g, p); if (d.r > (o.r[g]?.[i] || 0)) net.save(g + '/' + p, d); }); }
