@@ -72,3 +72,6 @@ body.kury::after{content:"🐔🐓🐔\A🐓🐔🐓\A🐔🐓🐔";white-space:
 .face{width:100%;display:block;background:#fff;border-radius:16px}.duo{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.parts{display:grid;grid-template-columns:52px minmax(0,1fr) 52px;gap:6px;align-items:center;width:100%;max-width:380px}.parts button{padding:0;font-size:24px}
 @media(prefers-reduced-motion:reduce){.blob,.card,.card:hover b,.bomb.hot,.fx-spin,.fx-shake,body.kury::after{animation:none}}
 @media(max-width:480px){.card{padding:12px}.card span{font-size:16.5px;letter-spacing:-.3px}}
+.tale,.joke p,.stage p{overflow-wrap:anywhere}.duo>*{min-width:0}
+.pranks{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;width:100%;max-width:400px}.pranks button{padding:0 4px;font-size:13px;min-height:44px}
+.inks button.on{border-color:#ffcf5c;outline:3px solid #ffcf5c}

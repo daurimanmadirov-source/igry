@@ -33,7 +33,7 @@ if (WHO[gid]) { if (mem.get(room + 'role') !== WHO[gid]) { mem.set(room + 'role'
 let myId = mem.get('me'); if (!myId) mem.set('me', myId = Net.rnd(6));
 let role = mem.get(room + 'role'), roleAt = mem.get(room + 'roleAt') || 0;
 const docs = {}, uis = {};
-let net = null, online = false, peerAt = 0, peerIn = '', lastHtml = null, endKey = '', rolling = 0;
+let net = null, online = false, peerAt = 0, peerIn = '', lastHtml = null, endKey = '', rolling = 0, frozen = null;
 
 const docOf = (g, p) => (docs[g] ??= { a: mem.get(room + '.' + g + '.a') || { n: 1, r: 0, v: {} }, b: mem.get(room + '.' + g + '.b') || { n: 1, r: 0, v: {} } })[p];
 function store(g, p, d) { docOf(g, p); docs[g][p] = d; mem.set(room + '.' + g + '.' + p, d); }
@@ -60,14 +60,15 @@ function render() {
   $('net').className = online && here ? 'on' : '';
   $('home').hidden = !g; $('me').hidden = !!g; $('me').textContent = 'Ты: ' + NAMES[role] + '. Сменить';
   const pg = here && peerIn !== (gid || '') && (peerIn === 'shashki' ? { name: 'Шашки' } : GAMES.find(x => x.id === peerIn));
-  $('call').hidden = !pg; if (pg) { $('call').textContent = pal + ' сейчас в игре «' + pg.name + '». Зайти'; $('call').href = peerIn === 'shashki' ? 'shashki.html?v=7#' + room : '#' + room + '.' + peerIn; }
+  $('call').hidden = !pg; if (pg) { $('call').textContent = pal + ' сейчас в игре «' + pg.name + '». Зайти'; $('call').href = peerIn === 'shashki' ? 'shashki.html?v=8#' + room : '#' + room + '.' + peerIn; }
   let html, after, st;
   if (!g) { html = catalog(); document.title = 'Игры на двоих'; endKey = ''; }
   else {
-    const c = ctx(g); let v;
-    try { v = g.view(c); } catch (e) { console.error(e); v = { st: 'Партия сбилась', html: '', over: true }; }
-    const ek = g.id + c.n; if (v.over && endKey === ek + 'live') Fun.end(v.st, role); endKey = ek + (v.over ? 'over' : 'live');
-    html = `<h1>${g.name}</h1><details${mem.get('seen' + g.id) ? '' : ' open'}><summary>Как играть</summary><p>${g.how}</p></details><div id="st" role="status"></div><div class="stage">${v.html}</div>${v.over ? `${/побеждает/.test(v.st) ? `<p class="fine"><b>Наказание проигравшему</b>${Fun.fine(c.rng('fine'))}</p>` : ''}<div class="row">${btn('_again', '', 'Ещё раз')}${btn('_rnd', '', '🎰 Другая игра', 'q')}</div>` : ''}`;
+    const c = ctx(g), held = frozen && frozen.g === g.id && frozen.n < c.n; let v;
+    if (held) v = frozen.v; else try { v = g.view(c); } catch (e) { console.error(e); v = { st: 'Партия сбилась', html: '', over: true }; }
+    if (!held) frozen = v.over ? { g: g.id, n: c.n, v, fine: Fun.fine(c.rng('fine')) } : null;
+    const ek = g.id + (held ? frozen.n : c.n); if (v.over && endKey === ek + 'live') Fun.end(v.st, role); endKey = ek + (v.over ? 'over' : 'live');
+    html = `<h1>${g.name}</h1><details${mem.get('seen' + g.id) ? '' : ' open'}><summary>Как играть</summary><p>${g.how}</p></details><div id="st" role="status"></div><div class="stage">${v.html}</div>${v.over ? `${/побеждает/.test(v.st) ? `<p class="fine"><b>Наказание проигравшему</b>${frozen.fine}</p>` : ''}<div class="row">${held ? btn('_next', '', pal + ' зовёт на новую партию') : btn('_again', '', 'Ещё раз')}${btn('_rnd', '', '🎰 Другая игра', 'q')}</div>` : ''}`;
     after = v.after; st = v.st; document.title = g.name;
   }
   if (html !== lastHtml) {
@@ -83,7 +84,7 @@ function render() {
   after?.();
 }
 function html0(h) { if (h !== lastHtml) $('app').innerHTML = lastHtml = h; }
-function setRole(r, t) { role = r; roleAt = t; mem.set(room + 'role', r); mem.set(room + 'roleAt', t); ping(); render(); Chat.draw(); Fun.show(); }
+function setRole(r, t) { frozen = null; role = r; roleAt = t; mem.set(room + 'role', r); mem.set(room + 'roleAt', t); ping(); render(); Chat.draw(); Fun.show(); }
 const HERO = `<svg class="hero" viewBox="0 0 420 170" role="img" aria-label="Даур и Амина"><path d="M0 150Q105 128 210 146T420 146V170H0Z" fill="#0d3a38"/>
 <g class="blob" data-a="_poke" data-v="a"><path d="M70 150C50 96 78 38 128 40 184 42 200 100 184 150Z" fill="#ffcf5c"/><path d="M100 44L92 14L116 32L128 6L138 32L162 16L152 46Z" fill="#7a4a2a"/><circle cx="110" cy="88" r="15" fill="#fff"/><circle cx="148" cy="88" r="15" fill="#fff"/><circle class="eye" cx="110" cy="88" r="7" fill="#1d1b1a"/><circle class="eye" cx="148" cy="88" r="7" fill="#1d1b1a"/><path d="M106 114Q130 140 154 114Z" fill="#7a1f1f"/><path d="M118 126Q130 118 142 126L130 131Z" fill="#ff7a9a"/></g>
 <g class="blob b2" data-a="_poke" data-v="b"><path d="M236 150C220 92 246 46 294 46 346 46 368 98 350 150Z" fill="#ff7a59"/><path d="M240 104C222 40 262 20 296 24 340 20 372 44 350 108 344 74 326 62 296 64 262 62 246 74 240 104Z" fill="#3a2016"/><circle cx="276" cy="94" r="15" fill="#fff"/><circle cx="314" cy="94" r="15" fill="#fff"/><circle class="eye" cx="276" cy="94" r="7" fill="#1d1b1a"/><circle class="eye" cx="314" cy="94" r="7" fill="#1d1b1a"/><path d="M262 78L256 70M270 74L267 65M328 78L334 70M320 74L323 65" stroke="#1d1b1a" stroke-width="4" stroke-linecap="round"/><path d="M278 120Q296 136 314 120" fill="none" stroke="#7a1f1f" stroke-width="6" stroke-linecap="round"/></g></svg>`;
@@ -95,7 +96,7 @@ function roll(el) {
 }
 function catalog() {
   const card = (g, i) => `<a class="card" style="--c:${g.c};--r:${[-1.2, .8, -.5, 1.3][i % 4]}deg" href="${g.href || '#' + room + '.' + g.id}"><b>${g.pic}</b><span>${g.name}</span>${g.isNew && g.fun ? '<em>новая</em>' : ''}<small>${g.short}</small></a>`;
-  const sh = { id: 'shashki', name: 'Шашки', pic: '⚫⚪', c: '#f1d9b0', short: 'Русские, по всем правилам', href: 'shashki.html?v=7#' + room };
+  const sh = { id: 'shashki', name: 'Шашки', pic: '⚫⚪', c: '#f1d9b0', short: 'Русские, по всем правилам', href: 'shashki.html?v=8#' + room };
   const sec = (t, l) => `<h2>${t}</h2><div class="cards">${l.map(card).join('')}</div>`;
   return `<h1 class="logo">Игры на двоих</h1>${HERO}<div class="row top">${btn('_rnd', '', '🎰 Случайная игра', 'mega2')}${btn('_copy', '', 'Скопировать ссылку для ' + (role === 'a' ? 'Амины' : 'Даура'), 'q')}</div>
   ${sec('Поржать', GAMES.filter(g => g.fun))}${sec('Вместе', GAMES.filter(g => g.co && !g.fun))}${sec('Друг против друга', [...GAMES.filter(g => !g.co && !g.fun), sh])}`;
@@ -107,15 +108,17 @@ function act(a, v, el) {
   if (a === '_poke') { Fun.snd('🐔'); el.classList.remove('poke'); void el.getBoundingClientRect(); el.classList.add('poke'); return; }
   const g = cur(); if (!g) return;
   const c = ctx(g);
-  if (a === '_again') return c.write(c.n + 1, {});
+  if (a === '_next') { frozen = null; return render(); }
+  if (a === '_again') { frozen = null; return c.write(c.n + 1, {}); }
+  if (frozen && frozen.g === g.id && frozen.n < c.n) return;
   try { g.act(c, a, v, el); } catch (e) { console.error(e); }
 }
 $('me').onclick = () => setRole(opp(role), Date.now());
 $('app').addEventListener('click', e => { const b = e.target.closest('[data-a]'); if (b && b.tagName !== 'FORM' && !b.disabled) act(b.dataset.a, b.dataset.v, b); });
 $('app').addEventListener('submit', e => { e.preventDefault(); const i = e.target.querySelector('input'), v = i.value.trim(); if (v) act(e.target.dataset.a, v, i); });
 $('app').addEventListener('toggle', e => { if (e.target.tagName === 'DETAILS' && !e.target.open && gid) mem.set('seen' + gid, 1); }, true);
-addEventListener('keydown', e => { const b = document.querySelector(`[data-key="${e.key}"]`); if (b && e.target.tagName !== 'INPUT') { e.preventDefault(); b.click(); } });
-addEventListener('hashchange', () => { const [r, g] = location.hash.slice(1).split('.'); if (r !== room || WHO[g]) return location.reload(); gid = g || ''; lastHtml = null; scrollTo(0, 0); render(); ping(); });
+addEventListener('keydown', e => { const b = document.querySelector(`[data-key="${CSS.escape(e.key || '')}"]`); if (b && e.target.tagName !== 'INPUT') { e.preventDefault(); b.click(); } });
+addEventListener('hashchange', () => { const [r, g] = location.hash.slice(1).split('.'); if (r !== room || WHO[g]) return location.reload(); gid = g || ''; lastHtml = null; frozen = null; document.body.classList.remove('kury'); scrollTo(0, 0); render(); ping(); });
 
 function ping() {
   if (!role) return;
@@ -160,6 +163,7 @@ const padHtml = (id, w, h) => `<canvas id="${id}" width="${w}" height="${h}"></c
 function pad(id, ui, onchange, deco) {
   const cv = $(id); if (!cv) return; ui.s ??= [];
   const show = () => { paint(cv, [...(ui.base || []), ...ui.s]); deco?.(cv.getContext('2d')); };
+  document.querySelectorAll('[data-a=ink]').forEach(b => b.classList.toggle('on', +b.dataset.v === (ui.ink ?? 0)));
   show(); if (cv.dataset.on) return; cv.dataset.on = 1;
   const pt = e => { const r = cv.getBoundingClientRect(); const x = (e.clientX - r.left) / r.width * cv.width, y = (e.clientY - r.top) / r.height * cv.height; return (ui.warp ? ui.warp(x, y) : [x, y]).map(Math.round); };
   let s = null, t = 0;
