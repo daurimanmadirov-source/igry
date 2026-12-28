@@ -117,7 +117,7 @@ vs({ id: 'duel', name: 'Дуэль магов', pic: '🪄⚡', c: '#c9d6ff', sh
   view(c) {
     const z = this.solve(c), side = p => `<div><p><b>${NAMES[p]}</b></p><p>${'❤️'.repeat(z.h[p])}</p><p>${'⚡'.repeat(z.e[p]) || '<span class="dim">нет энергии</span>'}</p></div>`;
     const me = (c.mine.m || []).length > z.k;
-    return { over: !!z.win, st: z.win ? wins(z.win) : `Раунд ${z.k + 1}`, html: `<div class="ends">${side('a')}${side('b')}</div>${z.win ? '' : me ? wait(c) : `<div class="row">${Object.entries(AC).map(([k, [i, t]]) => btn('m', k, i + ' ' + t, '', z.e[c.me] < (k === 'p' ? 1 : k === 'm' ? 3 : 0))).join('')}</div>`}<div class="list">${z.log.join('')}</div>` };
+    return { over: !!z.win, st: z.win ? wins(z.win) : `Раунд ${z.k + 1}`, html: `<div class="ends">${side('a')}${side('b')}</div>${z.win ? '' : me ? wait(c) : `<div class="row">${Object.entries(AC).map(([k, [i, t]]) => btn('m', k, i + ' ' + t, '', z.e[c.me] < (k === 'p' ? 1 : k === 'm' ? 3 : 0))).join('')}</div>`}<div class="list">${z.log.slice(0, 7).join('')}</div>` };
   },
   act(c, a, v) { const z = this.solve(c); if (a === 'm' && !z.win && (c.mine.m || []).length === z.k && z.e[c.me] >= (v === 'p' ? 1 : v === 'm' ? 3 : 0)) c.push(v); } });
 
@@ -173,6 +173,6 @@ vs({ id: 'reversi', name: 'Реверси', pic: '⚪⚫', c: '#b9f0d5', short: 
   solve(c) { const b = Array(64).fill(null); b[27] = b[36] = 'b'; b[28] = b[35] = 'a'; return play(c, { b }, (s, p, m) => { for (const x of this.flips(s.b, p, m)) s.b[x] = p; s.b[m] = p; s.last = m; if (this.can(s.b, opp(p)).length) return opp(p); if (this.can(s.b, p).length) return p; const n = k => s.b.filter(x => x === k).length; s.win = n('a') > n('b') ? 'a' : n('b') > n('a') ? 'b' : 'd'; return null; }); },
   view(c) {
     const z = this.solve(c), go = z.turn === c.me ? this.can(z.b, c.me) : [], n = k => z.b.filter(x => x === k).length;
-    return { over: !!z.win, st: duel(c, z), html: `<p>Даур (жёлтые): ${n('a')}, Амина (коралловые): ${n('b')}</p><div class="grid" style="gap:3px;background:#0d3a38;padding:6px;border-radius:10px;grid-template-columns:repeat(8,1fr)">${z.b.map((p, i) => `<button data-a="m" data-v="${i}" class="${p || ''}${z.last === i ? ' hi' : ''}" style="${p ? 'border-radius:50%' : 'background:#1f6965;color:#fff'}" aria-label="${'abcdefgh'[i % 8]}${8 - (i >> 3)}"${go.includes(i) ? '' : ' disabled'}>${go.includes(i) ? '·' : ''}</button>`).join('')}</div>` };
+    return { over: !!z.win, st: duel(c, z), html: `<p>Даур (жёлтые): ${n('a')}, Амина (коралловые): ${n('b')}</p><div class="grid" style="gap:3px;background:#0d3a38;padding:6px;border-radius:10px;grid-template-columns:repeat(8,1fr)">${z.b.map((p, i) => `<button data-a="m" data-v="${i}" class="${p || ''}${z.last === i ? ' hi' : ''}" style="${p ? 'border-radius:50%' : 'background:#1f6965;color:#9ff0a8;font-size:14px'}" aria-label="${'abcdefgh'[i % 8]}${8 - (i >> 3)}"${go.includes(i) ? '' : ' disabled'}>${go.includes(i) ? '●' : ''}</button>`).join('')}</div>` };
   },
   act(c, a, v) { const z = this.solve(c); if (a === 'm' && z.turn === c.me && this.flips(z.b, c.me, +v).length) c.push(+v); } });

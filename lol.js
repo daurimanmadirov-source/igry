@@ -160,7 +160,7 @@ lol({ id: 'komandir', name: 'Безумный командир', pic: '🫡📣'
   },
   view(c) {
     const m = c.mine, t = c.their, k = m.k || 0, u = c.ui, sec = v => (v.t / 1000).toFixed(1);
-    if (m.t && t.t) return { over: true, st: wins(c.V.a.t < c.V.b.t ? 'a' : c.V.b.t < c.V.a.t ? 'b' : 'd'), html: `<p class="big">Даур: ${sec(c.V.a)} с, ошибок ${c.V.a.x || 0}<br>Амина: ${sec(c.V.b)} с, ошибок ${c.V.b.x || 0}</p>` };
+    if (m.t && t.t) return { over: true, st: wins(c.V.a.t < c.V.b.t ? 'a' : c.V.b.t < c.V.a.t ? 'b' : 'd'), html: `<p class="big">Даур: ${sec(c.V.a)} с, ошибок ${c.V.a.x || 0}<br>Амина: ${sec(c.V.b)} с, ошибок ${c.V.b.x || 0}</p><p>${(c.V.a.x || 0) + (c.V.b.x || 0) > 8 ? 'Командир плачет в фуражку' : (c.V.a.x || 0) + (c.V.b.x || 0) ? 'К параду почти готовы' : 'Оба получают по медали и компот'}</p>` };
     if (m.t) return { st: `Твоё время: ${sec(m)} с`, html: wait(c) }; if (!m.s) return { st: 'Рядовой, приготовиться!', html: btn('go', '', 'Так точно!') };
     const z = this.task(c, k); if (u.k !== k) { u.k = k; u.w = u.a = Date.now(); u.n = 0; }
     if (z.wait && Date.now() - u.w > 2500 && !u.z) { u.z = 1; setTimeout(() => { u.z = 0; const q = ctx(this); if ((q.mine.k || 0) === k && !q.mine.t) this.next(q); }); }

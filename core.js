@@ -33,7 +33,8 @@ if (WHO[gid]) { if (mem.get(room + 'role') !== WHO[gid]) { mem.set(room + 'role'
 let myId = mem.get('me'); if (!myId) mem.set('me', myId = Net.rnd(6));
 let role = mem.get(room + 'role'), roleAt = mem.get(room + 'roleAt') || 0;
 const docs = {}, uis = {};
-let net = null, online = false, peerAt = 0, peerIn = '', lastHtml = null, endKey = '', rolling = 0, frozen = null, clashAt = 0, rtSeen = 0, skew = 0, stroke = false, wasHere = '';
+const pal = () => NAMES[opp(role)];
+let calledAt = 0, net = null, online = false, peerAt = 0, peerIn = '', lastHtml = null, endKey = '', rolling = 0, frozen = null, clashAt = 0, rtSeen = 0, skew = 0, stroke = false, wasHere = '';
 
 const docOf = (g, p) => (docs[g] ??= { a: mem.get(room + '.' + g + '.a') || { n: 1, r: 0, v: {} }, b: mem.get(room + '.' + g + '.b') || { n: 1, r: 0, v: {} } })[p];
 function store(g, p, d) { docOf(g, p); docs[g][p] = d; mem.set(room + '.' + g + '.' + p, d); }
@@ -61,7 +62,7 @@ function render() {
   $('home').hidden = !g; $('me').hidden = !!g; $('me').textContent = 'Ты: ' + NAMES[role] + '. Сменить';
   const pg = here && peerIn !== (gid || '') && (peerIn === 'shashki' ? { name: 'Шашки' } : GAMES.find(x => x.id === peerIn));
   const clash = !here && Date.now() - clashAt < 20000;
-  $('call').hidden = !pg && !clash; if (clash) { $('call').textContent = `В комнате два раза «${NAMES[role]}». Если ты ${pal}, нажми сюда`; $('call').href = '#' + room + (role === 'a' ? '.amina' : '.daur'); } else if (pg) { $('call').textContent = pal + ' сейчас в игре «' + pg.name + '». Зайти'; $('call').href = peerIn === 'shashki' ? 'shashki.html?v=9#' + room : '#' + room + '.' + peerIn; }
+  $('call').hidden = !pg && !clash; if (clash) { $('call').textContent = `В комнате два раза «${NAMES[role]}». Если ты ${pal}, нажми сюда`; $('call').href = '#' + room + (role === 'a' ? '.amina' : '.daur'); } else if (pg) { $('call').textContent = pal + ' сейчас в игре «' + pg.name + '». Зайти'; $('call').href = peerIn === 'shashki' ? 'shashki.html?v=10#' + room : '#' + room + '.' + peerIn; }
   let html, after, st;
   if (!g) { html = catalog(); document.title = 'Игры на двоих'; endKey = ''; }
   else {
@@ -69,7 +70,7 @@ function render() {
     if (held) v = frozen.v; else try { v = g.view(c); } catch (e) { console.error(e); v = { st: 'Партия сбилась', html: '', over: true }; }
     if (!held) frozen = v.over ? { g: g.id, n: c.n, v, fine: Fun.fine(c.rng('fine')) } : null;
     const ek = g.id + (held ? frozen.n : c.n); if (v.over && endKey === ek + 'live') Fun.end(v.st, role); endKey = ek + (v.over ? 'over' : 'live');
-    html = `<h1>${g.name}</h1><details${mem.get('seen' + g.id) ? '' : ' open'}><summary>Как играть</summary><p>${g.how}</p>${v.over ? '' : btn('_restart', '', 'Начать заново', 'q')}</details><div id="st" role="status"></div><div class="stage">${v.html}</div>${v.over ? `${/побеждает/.test(v.st) ? `<p class="fine"><b>Наказание проигравшему</b>${frozen.fine}</p>` : ''}<div class="row">${held ? btn('_next', '', pal + ' зовёт на новую партию') : btn('_again', '', 'Ещё раз')}${btn('_rnd', '', '🎰 Другая игра', 'q')}</div>` : ''}`;
+    html = `<h1>${g.name}</h1><details${mem.get('seen' + g.id) ? '' : ' open'}><summary>Как играть</summary><p>${g.how}</p>${v.over ? '' : btn('_restart', '', 'Начать заново', 'q')}</details><div id="st" role="status"></div><div class="stage">${v.html}${!v.over && (/class="wt/.test(v.html) || v.st.startsWith('Ходит ')) ? btn('_call', '', '👋 Позвать ' + (role === 'a' ? 'Амину' : 'Даура'), 'q') : ''}</div>${v.over ? `${/побеждает/.test(v.st) ? `<p class="fine"><b>Наказание проигравшему</b>${frozen.fine}</p>` : ''}<div class="row">${held ? btn('_next', '', pal + ' зовёт на новую партию') : btn('_again', '', 'Ещё раз')}${btn('_rnd', '', '🎰 Другая игра', 'q')}</div>` : ''}`;
     after = v.after; st = v.st; document.title = g.name;
   }
   if (stroke && g && $('app').dataset.g === gid) { if ($('st').textContent !== st) $('st').textContent = st; return; } // не рвём линию на полпути
@@ -98,7 +99,7 @@ function roll(el) {
 }
 function catalog() {
   const card = (g, i) => `<a class="card" style="--c:${g.c};--r:${[-1.2, .8, -.5, 1.3][i % 4]}deg" href="${g.href || '#' + room + '.' + g.id}"><b>${g.pic}</b><span>${g.name}</span>${g.isNew && g.fun ? '<em>новая</em>' : ''}<small>${g.short}</small></a>`;
-  const sh = { id: 'shashki', name: 'Шашки', pic: '⚫⚪', c: '#f1d9b0', short: 'Русские, по всем правилам', href: 'shashki.html?v=9#' + room };
+  const sh = { id: 'shashki', name: 'Шашки', pic: '⚫⚪', c: '#f1d9b0', short: 'Русские, по всем правилам', href: 'shashki.html?v=10#' + room };
   const sec = (t, l) => `<h2>${t}</h2><div class="cards">${l.map(card).join('')}</div>`;
   return `<h1 class="logo">Игры на двоих</h1>${HERO}<div class="row top">${btn('_rnd', '', '🎰 Случайная игра', 'mega2')}${btn('_copy', '', 'Скопировать ссылку для ' + (role === 'a' ? 'Амины' : 'Даура'), 'q')}</div>
   ${sec('Поржать', GAMES.filter(g => g.fun))}${sec('Вместе', GAMES.filter(g => g.co && !g.fun))}${sec('Друг против друга', [...GAMES.filter(g => !g.co && !g.fun), sh])}`;
@@ -107,6 +108,7 @@ function act(a, v, el) {
   if (a === '_role') return setRole(v, Math.max(Date.now(), rtSeen + 1));
   if (a === '_copy') { const u = location.href.split('#')[0] + '#' + room + (role === 'a' ? '.amina' : '.daur'); navigator.clipboard.writeText(u).then(() => el.textContent = 'Скопировано', () => prompt('Скопируй ссылку', u)); return; }
   if (a === '_rnd') return roll(el);
+  if (a === '_call') { if (Date.now() - calledAt < 4000) return; calledAt = Date.now(); net?.ping({ id: myId, role, g: gid, fx: '👋', fi: Net.rnd(4) }); Fun.snd('pop'); el.textContent = Date.now() - peerAt < 20000 ? 'Сигнал отправлен' : pal() + ' не в сети'; setTimeout(() => { if (el.isConnected) { lastHtml = null; render(); } }, 2500); return; }
   if (a === '_poke') { Fun.snd('🐔'); el.classList.remove('poke'); void el.getBoundingClientRect(); el.classList.add('poke'); return; }
   const g = cur(); if (!g) return;
   const c = ctx(g);

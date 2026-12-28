@@ -1,6 +1,7 @@
 // Игры, где Даур и Амина решают задачу вместе
 const co = g => GAMES.push({ co: true, ...g });
-const wait = c => `<p class="dim">Ждём: ${NAMES[c.op]}</p>`;
+// Ожидание: персонаж второго игрока думает или гуляет в другой игре
+const wait = c => `<div class="wt ${c.op}"><svg viewBox="0 0 120 100" aria-hidden="true"><path d="M20 98C4 44 30 12 60 12S116 44 100 98Z"/><circle cx="46" cy="50" r="13" fill="#fff"/><circle cx="74" cy="50" r="13" fill="#fff"/><g class="pup"><circle cx="46" cy="50" r="6"/><circle cx="74" cy="50" r="6"/></g><path d="M50 76H70" stroke="#7a1f1f" stroke-width="5" stroke-linecap="round"/></svg><p>Ждём: ${NAMES[c.op]}<span class="dots"><i>.</i><i>.</i><i>.</i></span></p></div>`;
 const at = (o, i) => (o || {})[i];
 
 co({ id: 'telepat', name: 'Телепатия', pic: '🧠⚡', c: '#ffcf5c', short: 'Придите к одному слову',
@@ -98,6 +99,7 @@ const BW = ['ЖМИ', 'СТОП', 'ОЙ'], BC = [['красная', '#ff6b5c'], 
 const PW = ['КОТ', 'КИТ', 'КОД', 'КОМ', 'ТОК', 'ТОМ', 'КТО', 'ДОМ'];
 co({ id: 'bomba', name: 'Обезвредь бомбу', pic: '🧨⏱️', c: '#ff9d85', short: 'Сапёр и инструкция',
   how: 'У одного бомба, у другого инструкция. Общаетесь по рации: нажимай значки внизу, и напарник сразу их видит. Сапёр передаёт, что видит, эксперт отвечает, что делать. Четыре минуты, три ошибки. В новой партии роли меняются.', tick: true,
+  fin(v, c) { const d = v.r === 'ok' ? 4 : v.d || 0; return `<p class="dice">${v.r === 'ok' ? '🎉' : '💥'}</p><div class="list">${['Провода', 'Кнопка', 'Символы', 'Код'].map((x, i) => `<div><span>${x}</span><span>${i < d ? '✅ обезврежено' : i === d ? '💥 рвануло тут' : 'не дошли'}</span></div>`).join('')}</div><p class="big">${v.r === 'ok' ? (v.x ? 'Живы, но на нервах' : 'Чистая работа, ни одной ошибки') : d > 2 ? 'Почти получилось!' : 'Сапёр ошибается трижды, эксперт пьёт валерьянку'}</p><p class="dim">Сапёр: ${NAMES[c.first]}. В новой партии поменяетесь</p>`; },
   // Рация: у каждого свой набор значков для текущего модуля
   radio(c, d) {
     const sap = c.me === c.first, C = { r: '🔴', b: '🔵', y: '🟡', w: '⚪' };
@@ -118,8 +120,8 @@ co({ id: 'bomba', name: 'Обезвредь бомбу', pic: '🧨⏱️', c: '
     if (sap && v.s && !v.r && left <= 0) setTimeout(() => { const k = ctx(this); if (!k.mine.r) k.set({ r: 'boom' }); });
     const clock = `${left / 60 | 0}:${String(left % 60).padStart(2, '0')}`, d = v.d || 0;
     const st = v.r === 'boom' ? 'Бабах!' : v.r === 'ok' ? `Обезврежено за ${v.t} с!` : `${v.s ? clock : 'Готовы?'}  Ошибок: ${v.x || 0} из 3`;
-    if (!v.r && run < -8) return { over: true, st: 'Бабах!', html: '<p class="dice">💥</p>' }; // сапёр ушёл из игры
-    if (v.r) return { over: true, st, html: `<p class="dice">${v.r === 'ok' ? '🎉' : '💥'}</p>` };
+    if (!v.r && run < -8) return { over: true, st: 'Бабах!', html: this.fin(v, c) }; // сапёр ушёл из игры
+    if (v.r) return { over: true, st, html: this.fin(v, c) };
     if (!sap) return { st, html: (v.s ? this.radio(c, d) : '') + `<div class="paper"><p><b>Ты эксперт. Сейчас модуль ${d + 1} из 4</b></p>
       <p><b>1. Провода.</b> Проверяй по порядку, выполни первое подходящее. Нет красных: режь второй. Последний белый: режь последний. Синих больше одного: режь последний из синих. Иначе: режь первый.</p>
       <p><b>2. Кнопка.</b></p>${BC.map((b, i) => `<p>${b[0]}: ${BW.map((w, j) => `«${w}» ${BA[z.table[i * 3 + j]].toLowerCase()}`).join('; ')}</p>`).join('')}
@@ -199,7 +201,7 @@ co({ id: 'risuy', name: 'Рисуй и угадай', pic: '✏️❓', c: '#ffe
     return { i, sum, hist, end: true };
   },
   view(c) {
-    const z = this.solve(c), hist = `<div class="list">${z.hist.join('')}</div>`; if (z.end) return { over: true, st: `Угадано ${z.sum} из 6`, html: hist };
+    const z = this.solve(c), hist = `<div class="list">${z.hist.join('')}</div>`; if (z.end) return { over: true, st: `Угадано ${z.sum} из 6`, html: `<p class="big">${z.sum > 4 ? 'Лувр уже звонит' : z.sum > 2 ? 'Художник так видит' : 'Это был абстракционизм'}</p>` + hist };
     const w = z.words[z.i], tries = z.g.length ? `<p class="dim">Варианты: ${z.g.map(esc).join(', ')}</p>` : '';
     if (z.p === c.me) return { st: `Нарисуй: ${w}`, html: `<div style="width:100%">${padHtml('dr' + z.i, 400, 300)}</div>${tries}${hist}`, after: () => { if (c.ui.i !== z.i) { c.ui.i = z.i; c.ui.s = c.mine.si === z.i ? c.mine.s : []; } pad('dr' + z.i, c.ui, () => { const k = ctx(this); k.set({ si: z.i, s: c.ui.s }); }); } };
     return { st: `Что это? ${w.replace(/[а-яё]/gi, '_ ')}`, html: `<canvas id="dv" width="400" height="300"></canvas>${form('g', 'dg' + z.i, 'Угадать', 'Твой вариант')}${btn('pass', '', 'Сдаюсь', 'q')}${tries}${hist}`, after: () => paint($('dv'), c.their.si === z.i ? c.their.s : []) };
@@ -260,7 +262,7 @@ co({ id: 'razum', name: 'Один разум', pic: '🃏🤫', c: '#9fe3e0', sh
     return { l, hand, top, bad, lost: bad >= 4, won: l > 6 };
   },
   view(c) {
-    const z = this.solve(c), end = z.lost || z.won; if (end) return { over: true, st: z.lost ? `Связь прервалась на уровне ${z.l}` : 'Вы один разум!', html: `<p class="dice">${z.lost ? '💔' : '🧠'}</p>` };
+    const z = this.solve(c), end = z.lost || z.won; if (end) return { over: true, st: z.lost ? `Связь прервалась на уровне ${z.l}` : 'Вы один разум!', html: `<p class="dice">${z.lost ? '💔' : '🧠'}</p><p class="big">${z.won ? (z.bad ? 'Одна голова на двоих' : 'Ни одной ошибки. Это уже подозрительно') : z.l > 4 ? 'Ещё чуть-чуть, и мысли сольются' : z.l > 2 ? 'Сигнал есть, но с помехами' : 'Кто-то из вас думал о еде'}</p><p class="dim">Пройдено уровней: ${z.won ? 6 : z.l - 1} из 6</p>` };
     return { st: `Уровень ${z.l} из 6. Жизни: ${4 - z.bad}`, html: `<p class="dim">На столе</p><p class="dice">${z.top || '–'}</p><p>${NAMES[c.op]}: карт осталось ${z.hand[c.op].length}</p><div class="row">${z.hand[c.me].map((x, i) => btn('p', x, x, i ? 'q' : '', i > 0)).join('') || '<p class="dim">Твои карты кончились</p>'}</div>` };
   },
   act(c, a, v) { const z = this.solve(c), h = z.hand[c.me]; if (z.lost || z.won || h[0] !== +v) return; c.set({ p: [...(c.mine.p || []), { l: z.l, c: +v, b: z.hand[c.op].some(x => x < +v) ? 1 : 0 }] }); } });
