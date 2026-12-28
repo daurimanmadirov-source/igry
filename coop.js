@@ -37,7 +37,7 @@ co({ id: 'volna', name: 'На одной волне', pic: '📡💭', c: '#8fd3
   act(c, a, v) { const { i } = this.view(c); if (a === 'c') c.set({ c: { ...c.mine.c, [i]: v } }); if (a === 'g' && +v === i) c.set({ g: { ...c.mine.g, [i]: +$('vg' + i).value } }); } });
 
 co({ id: 'saper', name: 'Сапёр на двоих', pic: '💣🚩', c: '#a8e6a1', short: 'У каждого половина цифр',
-  how: 'Поле общее, но часть цифр видишь только ты, а часть только второй игрок. Знак «?» значит, что цифру знает напарник: спрашивай голосом. Три ошибки, и всё взорвётся.',
+  how: 'Поле общее, но половину цифр видишь только ты, а половину только напарник. Нажми на «?», чтобы попросить цифру: у напарника она подсветится. Нажми на свою цифру, чтобы показать её. Показать можно 15 цифр на двоих. Три ошибки, и всё взорвётся.',
   solve(c) {
     const W = 8, H = 10, N = 12, nb = s => { const o = []; for (let y = -1; y < 2; y++) for (let x = -1; x < 2; x++) { const r = (s / W | 0) + y, q = s % W + x; if ((x || y) && r >= 0 && r < H && q >= 0 && q < W) o.push(r * W + q); } return o; };
     const start = 4 * W + 3, safe = [start, ...nb(start)], mines = new Set(shuffle(range(W * H).filter(s => !safe.includes(s)), c.rng()).slice(0, N));
@@ -45,52 +45,66 @@ co({ id: 'saper', name: 'Сапёр на двоих', pic: '💣🚩', c: '#a8e6
     const go = s => { if (open.has(s)) return; open.add(s); if (!num(s)) nb(s).forEach(go); };
     for (const s of [start, ...(c.V.a.o || []), ...(c.V.b.o || [])]) mines.has(s) ? hit.add(s) : go(s);
     const fl = new Set(range(W * H).filter(s => (c.V.a.f || []).includes(s) !== (c.V.b.f || []).includes(s)));
-    return { W, H, N, mines, num, open, hit, fl, lost: hit.size >= 3, won: open.size === W * H - N };
+    const sh = new Set([...(c.V.a.sh || []), ...(c.V.b.sh || [])]), rq = new Set([...(c.V.a.rq || []), ...(c.V.b.rq || [])]);
+    return { W, H, N, mines, num, open, hit, fl, sh, rq, lost: hit.size >= 3, won: open.size === W * H - N };
   },
   view(c) {
     const z = this.solve(c), end = z.lost || z.won;
     const cells = range(z.W * z.H).map(s => {
       const mine = ((s / z.W | 0) + s) % 2 === (c.me === 'a' ? 0 : 1);
       if (z.hit.has(s) || end && z.mines.has(s)) return '<i class="b">💣</i>';
-      if (z.open.has(s)) { const k = z.num(s); return `<i class="x">${k ? (mine || end ? k : '<span class="dim">?</span>') : ''}</i>`; }
+      if (z.open.has(s)) {
+        const k = z.num(s); if (!k || end) return `<i class="x">${k || ''}</i>`;
+        if (z.sh.has(s)) return `<i class="x" style="color:#ffcf5c">${k}</i>`;
+        return `<button class="x${z.rq.has(s) ? ' hi' : ''}" data-a="${mine ? 'sh' : 'rq'}" data-v="${s}" aria-label="${mine ? 'Показать цифру ' + k : 'Попросить цифру'}">${mine ? k : '<span class="dim">?</span>'}</button>`;
+      }
       return `<button data-a="t" data-v="${s}" aria-label="Клетка ${s + 1}">${z.fl.has(s) ? '🚩' : ''}</button>`;
     }).join('');
-    return { over: end, st: z.lost ? 'Взорвались вместе' : z.won ? 'Поле чистое, вы справились!' : `Жизни: ${3 - z.hit.size}. Флажки: ${z.fl.size} из ${z.N}`,
+    return { over: end, st: z.lost ? 'Взорвались вместе' : z.won ? 'Поле чистое, вы справились!' : `Жизни: ${3 - z.hit.size}. Флажки: ${z.fl.size} из ${z.N}. Показать ещё: ${Math.max(0, 15 - z.sh.size)}`,
       html: `<div class="grid" style="grid-template-columns:repeat(${z.W},1fr)">${cells}</div>` + (end ? '' : `<div class="row">${btn('mode', 0, 'Открывать', c.ui.f ? 'q' : '')}${btn('mode', 1, 'Ставить флажки', c.ui.f ? '' : 'q')}</div>`) };
   },
   act(c, a, v) {
     v = +v; if (a === 'mode') { c.ui.f = v; return c.draw(); }
     const z = this.solve(c); if (z.lost || z.won) return;
+    if (a === 'sh') { if (z.sh.size < 15 && z.open.has(v) && !z.sh.has(v)) c.set({ sh: [...(c.mine.sh || []), v] }); return; }
+    if (a === 'rq') { if (!z.rq.has(v)) c.set({ rq: [...(c.mine.rq || []), v] }); return; }
     if (c.ui.f) { const f = c.mine.f || []; c.set({ f: f.includes(v) ? f.filter(x => x !== v) : [...f, v] }); }
     else if (!z.fl.has(v)) c.set({ o: [...(c.mine.o || []), v] });
   } });
 
 co({ id: 'labirint', name: 'Слепой лабиринт', pic: '🙈🧭', c: '#d7b8ff', short: 'Один видит, другой идёт',
-  how: 'Один видит карту, второй управляет, но стен не видит. Договаривайтесь голосом: «вверх, вправо, стоп!». Пять ударов о стену, и лабиринт победил. В новой партии роли меняются.',
+  how: 'Один видит стены, второй идёт к сыру вслепую. Кто видит, может поставить на карту десять маячков: нажми клетку, и напарник увидит огонёк. Ставь их там, где легко ошибиться. Шесть ударов о стену, и лабиринт победил. В новой партии роли меняются.',
   solve(c) {
     const S = 8, r = c.rng(), D = { u: -S, d: S, l: -1, r: 1 }, ok = (s, k) => !(k === 'u' && s < S || k === 'd' && s >= S * (S - 1) || k === 'l' && s % S === 0 || k === 'r' && s % S === S - 1);
     const link = new Set(), seen = new Set([0]), st = [0], id = (x, y) => Math.min(x, y) + '-' + Math.max(x, y);
     while (st.length) { const s = st.at(-1), o = Object.keys(D).filter(k => ok(s, k) && !seen.has(s + D[k])); if (!o.length) { st.pop(); continue; } const t = s + D[o[Math.floor(r() * o.length)]]; seen.add(t); link.add(id(s, t)); st.push(t); }
     let p = 0, hits = 0; const bumps = new Set(), trail = new Set([0]);
-    for (const k of c.V[c.first].m || []) { if (!D[k] || p === S * S - 1 || hits >= 5) break; const t = p + D[k]; if (ok(p, k) && link.has(id(p, t))) { p = t; trail.add(p); } else { hits++; if (ok(p, k)) bumps.add(id(p, t)); } }
-    return { S, link, id, p, hits, bumps, trail, won: p === S * S - 1, lost: hits >= 5 };
+    for (const k of c.V[c.first].m || []) { if (!D[k] || p === S * S - 1 || hits >= 6) break; const t = p + D[k]; if (ok(p, k) && link.has(id(p, t))) { p = t; trail.add(p); } else { hits++; if (ok(p, k)) bumps.add(id(p, t)); } }
+    return { S, link, id, p, hits, bumps, trail, won: p === S * S - 1, lost: hits >= 6, lamp: (c.V[opp(c.first)].l || []).slice(0, 10) };
   },
   view(c) {
     const z = this.solve(c), end = z.won || z.lost, walk = c.me === c.first, S = z.S;
     const wall = (s, t) => (walk && !end ? z.bumps.has(z.id(s, t)) : !z.link.has(z.id(s, t)));
-    const cells = range(S * S).map(s => { const b = '4px solid #1d1b1a', n = '4px solid transparent'; return `<i style="border-radius:0;border-right:${s % S < S - 1 && wall(s, s + 1) ? b : n};border-bottom:${s < S * (S - 1) && wall(s, s + S) ? b : n};background:${z.trail.has(s) ? '#ffe9a8' : '#fff6e3'}">${s === z.p ? '🐹' : s === S * S - 1 ? '🧀' : ''}</i>`; }).join('');
+    const cells = range(S * S).map(s => { const b = '4px solid #1d1b1a', n = '4px solid transparent'; const G = !walk && !end; return `<${G ? `button data-a="lamp" data-v="${s}" aria-label="Клетка ${s + 1}"` : 'i'} style="border-radius:0;border:0;border-right:${s % S < S - 1 && wall(s, s + 1) ? b : n};border-bottom:${s < S * (S - 1) && wall(s, s + S) ? b : n};background:${z.trail.has(s) ? '#ffe9a8' : '#fff6e3'}">${s === z.p ? '🐹' : s === S * S - 1 ? '🧀' : z.lamp.includes(s) ? '💡' : ''}</${G ? 'button' : 'i'}>`; }).join('');
     const key = (k, l, n, a) => `<button data-a="go" data-v="${k}" data-key="${n}" aria-label="${a}">${l}</button>`;
-    return { over: end, st: z.won ? 'Сыр ваш!' : z.lost ? 'Лабиринт победил' : `${walk ? 'Ты идёшь вслепую' : 'Ты видишь стены, подсказывай'}. Ударов: ${z.hits} из 5`,
+    return { over: end, st: z.won ? 'Сыр ваш!' : z.lost ? 'Лабиринт победил' : `${walk ? 'Ты идёшь вслепую' : `Ставь маячки, осталось ${10 - z.lamp.length}`}. Ударов: ${z.hits} из 6`,
       html: `<div class="grid" style="gap:0;border:4px solid #1d1b1a;grid-template-columns:repeat(${S},1fr)">${cells}</div>` + (walk && !end ? `<div><div class="row">${key('u', '↑', 'ArrowUp', 'Вверх')}</div><div class="row">${key('l', '←', 'ArrowLeft', 'Влево')}${key('d', '↓', 'ArrowDown', 'Вниз')}${key('r', '→', 'ArrowRight', 'Вправо')}</div></div>` : '') };
   },
-  act(c, a, v) { if (a === 'go' && c.me === c.first) c.push(v); } });
+  act(c, a, v) { if (a === 'go' && c.me === c.first) c.push(v); const l = c.mine.l || []; if (a === 'lamp' && c.me !== c.first && l.length < 10 && !l.includes(+v)) c.set({ l: [...l, +v] }); } });
 
 const WC = { r: ['красный', '#ff6b5c'], b: ['синий', '#6fb1ff'], y: ['жёлтый', '#ffd84d'], w: ['белый', '#ffffff'] };
 const GL = ['Ω', 'Ψ', '★', '☂', '♞', '§', '∞', '☯', '♜', '¶', '☎', '⚓', '♣', '⌘', 'Ж', '☾', '✿', '⚡'];
 const BW = ['ЖМИ', 'СТОП', 'ОЙ'], BC = [['красная', '#ff6b5c'], ['синяя', '#6fb1ff'], ['белая', '#ffffff']], BA = ['Нажать один раз', 'Нажать дважды', 'Держать'];
 const PW = ['КОТ', 'КИТ', 'КОД', 'КОМ', 'ТОК', 'ТОМ', 'КТО', 'ДОМ'];
 co({ id: 'bomba', name: 'Обезвредь бомбу', pic: '🧨⏱️', c: '#ff9d85', short: 'Сапёр и инструкция',
-  how: 'У одного бомба, у другого инструкция. Экран друг другу не показывать! Сапёр описывает, что видит, эксперт говорит, что делать. Три минуты, три ошибки. В новой партии роли меняются.', tick: true,
+  how: 'У одного бомба, у другого инструкция. Общаетесь по рации: нажимай значки внизу, и напарник сразу их видит. Сапёр передаёт, что видит, эксперт отвечает, что делать. Четыре минуты, три ошибки. В новой партии роли меняются.', tick: true,
+  // Рация: у каждого свой набор значков для текущего модуля
+  radio(c, d) {
+    const sap = c.me === c.first, C = { r: '🔴', b: '🔵', y: '🟡', w: '⚪' };
+    const set = [sap ? Object.values(C) : ['1', '2', '3', '4'].map(x => 'режь ' + x), sap ? [...BC.map(x => x[0]), ...BW] : BA, GL, sap ? PW : [...'0123456789']][d];
+    const line = p => { const s = c.V[p].say; return s && s.d === d ? s.t.map(esc).join(' ') : ''; };
+    return `<div class="paper" style="border:4px solid #ffcf5c"><p><b>📻 ${NAMES[c.op]}:</b> <span class="big">${line(c.op) || '…'}</span></p><p class="mine">Ты: ${line(c.me) || '…'}</p><div class="row" style="gap:6px">${set.map(x => `<button data-a="say" data-v="${x}" class="q" style="padding:0 11px">${x}</button>`).join('')}${btn('hush', '', 'Стереть')}</div></div>`;
+  },
   gen(c) {
     const r = c.rng(), pick = a => a[Math.floor(r() * a.length)], wires = range(4).map(() => pick(['r', 'b', 'y', 'w']));
     const cut = !wires.includes('r') ? 1 : wires[3] === 'w' ? 3 : wires.filter(x => x === 'b').length > 1 ? wires.lastIndexOf('b') : 0;
@@ -100,26 +114,29 @@ co({ id: 'bomba', name: 'Обезвредь бомбу', pic: '🧨⏱️', c: '
     return { wires, cut, table, bc, bw, cols, four, order: col.filter(x => four.includes(x)), codes, pw };
   },
   view(c) {
-    const z = this.gen(c), sap = c.me === c.first, v = c.V[c.first], left = v.s ? Math.max(0, 180 - Math.floor((Date.now() - v.s) / 1000)) : 180;
+    const z = this.gen(c), sap = c.me === c.first, v = c.V[c.first], left = v.s ? Math.max(0, 240 - Math.floor((Date.now() - v.s) / 1000)) : 240;
     if (sap && v.s && !v.r && left <= 0) setTimeout(() => { const k = ctx(this); if (!k.mine.r) k.set({ r: 'boom' }); });
     const clock = `${left / 60 | 0}:${String(left % 60).padStart(2, '0')}`, d = v.d || 0;
     const st = v.r === 'boom' ? 'Бабах!' : v.r === 'ok' ? `Обезврежено за ${v.t} с!` : `${v.s ? clock : 'Готовы?'}  Ошибок: ${v.x || 0} из 3`;
     if (v.r) return { over: true, st, html: `<p class="dice">${v.r === 'ok' ? '🎉' : '💥'}</p>` };
-    if (!sap) return { st, html: `<div class="paper"><p><b>Ты эксперт. Инструкция</b></p>
+    if (!sap) return { st, html: (v.s ? this.radio(c, d) : '') + `<div class="paper"><p><b>Ты эксперт. Сейчас модуль ${d + 1} из 4</b></p>
       <p><b>1. Провода.</b> Проверяй по порядку, выполни первое подходящее. Нет красных: режь второй. Последний белый: режь последний. Синих больше одного: режь последний из синих. Иначе: режь первый.</p>
       <p><b>2. Кнопка.</b></p>${BC.map((b, i) => `<p>${b[0]}: ${BW.map((w, j) => `«${w}» ${BA[z.table[i * 3 + j]].toLowerCase()}`).join('; ')}</p>`).join('')}
       <p><b>3. Символы.</b> Найди ряд, где есть все четыре. Нажимать в порядке этого ряда.</p>${z.cols.map(k => `<p class="big">${k.join(' ')}</p>`).join('')}
       <p><b>4. Код по слову.</b> ${PW.map((w, i) => `${w}: ${z.codes[i]}`).join(', ')}</p></div>` };
-    if (!v.s) return { st, html: `<p>Ты сапёр. Созвонитесь, и начинай.</p>${btn('start', '', 'Запустить таймер')}` };
+    if (!v.s) return { st, html: `<p>Ты сапёр. Начинай, когда напарник в сети.</p>${btn('start', '', 'Запустить таймер')}` };
     const h = [
       () => `<div class="paper"><p><b>Провода сверху вниз</b></p>${z.wires.map((w, i) => `<button class="wire" data-a="wire" data-v="${i}" style="background:${WC[w][1]};border:2px solid #1d1b1a">${WC[w][0]}</button>`).join('')}</div>`,
       () => `<div class="paper"><p><b>Кнопка: ${BC[z.bc][0]}, надпись «${BW[z.bw]}»</b></p></div><div class="row">${BA.map((x, i) => btn('knob', i, x)).join('')}</div>`,
       () => `<p class="big">Четыре символа, важен порядок</p><div class="row">${z.four.map(g => `<button data-a="sym" data-v="${g}" class="${(v.y || []).includes(g) ? 'q' : ''}" style="font-size:30px;min-height:64px"${(v.y || []).includes(g) ? ' disabled' : ''}>${g}</button>`).join('')}</div>`,
       () => `<p class="big">На экране слово: ${PW[z.pw]}</p>${form('code', 'bc', 'Ввести', 'Код', 'number', 3)}`][d];
-    return { st, html: `<p class="dim">Модуль ${d + 1} из 4</p>${h()}` };
+    return { st, html: `<p class="dim">Модуль ${d + 1} из 4</p>${h()}${this.radio(c, d)}` };
   },
   act(c, a, v) {
-    const z = this.gen(c), m = c.mine, d = m.d || 0; if (c.me !== c.first || m.r) return;
+    const z = this.gen(c), m = c.mine, sd = c.V[c.first].d || 0, d = m.d || 0;
+    if (a === 'say') { const s = m.say?.d === sd ? m.say.t : []; return c.set({ say: { d: sd, t: [...s, v].slice(-8) } }); }
+    if (a === 'hush') return c.set({ say: { d: sd, t: [] } });
+    if (c.me !== c.first || m.r) return;
     if (a === 'start') return c.set({ s: Date.now() });
     const good = () => (d === 3 ? c.set({ r: 'ok', t: Math.round((Date.now() - m.s) / 1000) }) : c.set({ d: d + 1 })), bad = () => { const x = (m.x || 0) + 1; c.set({ x, y: [], ...(x >= 3 ? { r: 'boom' } : {}) }); };
     if (a === 'wire' && d === 0) return +v === z.cut ? good() : bad();
@@ -220,7 +237,7 @@ co({ id: 'znayu', name: 'Угадай меня', pic: '🔍😏', c: '#b9f0d5', 
 
 const OPEN = ['В холодильнике кто-то тихо запел.', 'Кот пришёл домой в чужих ботинках.', 'Лифт остановился на этаже, которого нет.', 'Бабушка выиграла ракету в лотерею.', 'Утром все голуби города ушли в отпуск.', 'На свидание пришли трое, и один был верблюд.', 'Пельмень открыл глаза и попросил адвоката.'];
 co({ id: 'istoria', name: 'История вслепую', pic: '📜🤪', c: '#e8d5ff', short: 'Видно только хвост фразы',
-  how: 'Пишете историю по очереди, но видите только последние три слова напарника. Через восемь фраз откроется вся история. Прочитайте её вслух.',
+  how: 'Пишете историю по очереди, но видите только последние три слова напарника. Через восемь фраз откроется вся история. ',
   step(st, p, m) { st.l.push([p, m]); return st.l.length >= 8 ? null : opp(p); },
   view(c) {
     const st = play(c, { l: [] }, this.step), o = OPEN[Math.floor(c.rng()() * OPEN.length)];
@@ -248,29 +265,18 @@ co({ id: 'razum', name: 'Один разум', pic: '🃏🤫', c: '#9fe3e0', sh
   act(c, a, v) { const z = this.solve(c), h = z.hand[c.me]; if (z.lost || z.won || h[0] !== +v) return; c.set({ p: [...(c.mine.p || []), { l: z.l, c: +v, b: z.hand[c.op].some(x => x < +v) ? 1 : 0 }] }); } });
 
 co({ id: 'seif', name: 'Сейф', pic: '🔐🧮', c: '#c9d6ff', short: 'Каждому видна половина ответа',
-  how: 'Взломайте код из четырёх цифр от 1 до 6, цифры могут повторяться. Пробуете по очереди. Один видит, сколько цифр стоят на своих местах, другой видит, сколько верных цифр стоят не там. Делитесь и думайте вместе. Девять попыток.',
+  how: 'Взломайте код из четырёх цифр от 1 до 6, цифры могут повторяться. Пробуете по очереди. После каждой попытки один видит, сколько цифр стоят на своих местах, а другой, сколько верных цифр стоят не там. Свою подсказку можно открыть напарнику, но только три раза за игру. Десять попыток.',
   solve(c) {
     const r = c.rng(), code = range(4).map(() => 1 + Math.floor(r() * 6)).join('');
-    const st = play(c, { l: [] }, (s, p, m) => { const ok = [...m].filter((x, i) => x === code[i]).length; let all = 0; for (const d of '123456') all += Math.min(m.split(d).length, code.split(d).length) - 1; s.l.push([p, m, ok, all - ok]); return ok === 4 || s.l.length >= 9 ? null : opp(p); });
+    const st = play(c, { l: [] }, (s, p, m) => { const ok = [...m].filter((x, i) => x === code[i]).length; let all = 0; for (const d of '123456') all += Math.min(m.split(d).length, code.split(d).length) - 1; s.l.push([p, m, ok, all - ok]); return ok === 4 || s.l.length >= 10 ? null : opp(p); });
     return { ...st, code, won: st.l.at(-1)?.[2] === 4 };
   },
   view(c) {
     const z = this.solve(c), ex = c.me === c.first, end = !z.turn, u = c.ui.c || '';
-    const h = z.l.map(([p, m, ok, mis]) => `<div><span>${NAMES[p]}</span><b style="letter-spacing:6px">${esc(m)}</b><span>${end ? `${ok} на месте, ${mis} не там` : ex ? `на месте: ${ok}` : `не там: ${mis}`}</span></div>`).reverse().join('');
-    return { over: end, st: end ? (z.won ? 'Сейф открыт!' : `Не вышло. Код был ${z.code}`) : turnText(c, z) + `. Попытка ${z.l.length + 1} из 9`,
+    const SM = c.mine.sh || [], ST = c.their.sh || [], h = z.l.map(([p, m, ok, mis], i) => `<div><span>${NAMES[p]}</span><b style="letter-spacing:6px">${esc(m)}</b><span>${end ? `${ok} на месте, ${mis} не там` : (ex || ST.includes(i) ? `на месте: ${ok} ` : '') + (!ex || ST.includes(i) ? `не там: ${mis} ` : '') + (SM.includes(i) ? '👁' : SM.length < 3 ? `<button data-a="sh" data-v="${i}" style="min-height:36px;padding:0 10px;font-size:14px">Показать</button>` : '')}</span></div>`).reverse().join('');
+    return { over: end, st: end ? (z.won ? 'Сейф открыт!' : `Не вышло. Код был ${z.code}`) : turnText(c, z) + `. Попытка ${z.l.length + 1} из 10`,
       html: (z.turn === c.me ? `<p class="dice">${u.padEnd(4, '·')}</p><div class="row">${[1, 2, 3, 4, 5, 6].map(d => btn('d', d, d, 'q')).join('')}</div><div class="row">${btn('del', '', 'Стереть', 'q')}${btn('go', '', 'Проверить', '', u.length < 4)}</div>` : '') + (end ? '' : `<p class="dim">Ты видишь только цифры ${ex ? 'на своих местах' : 'не на своих местах'}</p>`) + `<div class="list">${h}</div>` };
   },
-  act(c, a, v) { const u = c.ui.c || ''; if (a === 'd' && u.length < 4) c.ui.c = u + v; if (a === 'del') c.ui.c = u.slice(0, -1); if (a === 'go' && u.length === 4 && this.solve(c).turn === c.me) { c.ui.c = ''; return c.push(u); } c.draw(); } });
+  act(c, a, v) { const sh = c.mine.sh || []; if (a === 'sh') { if (sh.length < 3 && !sh.includes(+v)) c.set({ sh: [...sh, +v] }); return; } const u = c.ui.c || ''; if (a === 'd' && u.length < 4) c.ui.c = u + v; if (a === 'del') c.ui.c = u.slice(0, -1); if (a === 'go' && u.length === 4 && this.solve(c).turn === c.me) { c.ui.c = ''; return c.push(u); } c.draw(); } });
 
 const EMO = [...'🐶🐱🦊🐻🐼🐸🐵🐔🐧🦉🐺🐴🦄🐝🦋🐌🐞🐢🐍🐙🦀🐠🐬🐳🍎🍐🍋🍌🍉🍇🍓🍒🍍🥝🍅🥕🌽🍄🥐🧀🍕🍩🍪🎂🍭☕🎈🎁🎸🎺🚗🚀🚲⛵🔑🔔💡📷🎩👑💎🌵🌙⭐🔥🌈'];
-co({ id: 'obshee', name: 'Одно общее', pic: '👀🍩', c: '#ffd6a5', short: 'Найдите общий значок на слух',
-  how: 'У каждого своя карточка с девятью значками, и только один есть у обоих. Описывайте голосом, найдите его и нажмите оба. Десять карточек на скорость.', tick: true,
-  view(c) {
-    const m = c.mine.p || [], t = c.their.p || [], k = Math.min(m.length, t.length), card = i => { const e = shuffle(EMO, c.rng('k' + i)); return { com: e[0], a: shuffle([e[0], ...e.slice(1, 9)], c.rng('a' + i)), b: shuffle([e[0], ...e.slice(9, 17)], c.rng('b' + i)) }; };
-    const good = range(k).filter(i => m[i] === card(i).com && t[i] === card(i).com).length;
-    if (!c.V.a.ok || !c.V.b.ok) return { st: 'Созвонитесь и приготовьтесь', html: c.mine.ok ? wait(c) : btn('ok', '', 'Готово, начинаем') };
-    if (k >= 10) return { over: true, st: `Найдено ${good} из 10 за ${Math.round((Math.max(c.mine.e || 0, c.mine.s0 || 0) - (c.mine.s0 || 0)) / 1000)} с`, html: `<p class="big">${good === 10 ? 'Идеально! Теперь быстрее' : 'Попробуйте побить результат'}</p>` };
-    if (!c.ui.s0) c.ui.s0 = c.mine.s0 || Date.now();
-    return { st: `Карточка ${k + 1} из 10. Верно: ${good}`, html: m.length > k ? wait(c) : `<div class="grid" style="grid-template-columns:repeat(3,1fr);max-width:360px">${card(k)[c.me].map(e => `<button data-a="p" data-v="${e}" style="font-size:44px;background:#fff6e3">${e}</button>`).join('')}</div>` };
-  },
-  act(c, a, v) { if (a === 'ok') return c.set({ ok: 1 }); const p = c.mine.p || []; if (a === 'p' && p.length <= (c.their.p || []).length) c.set({ p: [...p, v], s0: c.ui.s0, e: Date.now() }); } });

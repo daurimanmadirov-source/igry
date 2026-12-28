@@ -41,3 +41,6 @@ svg{width:100%;max-width:440px;touch-action:manipulation}
 .pick button{min-width:150px;min-height:90px;font-size:26px}
 #home{white-space:nowrap}
 #me{padding:0 14px;min-height:44px;font-size:15px;background:#14524f;white-space:nowrap}
+.card em{align-self:flex-start;font:700 13px/1 system-ui,sans-serif;background:#1d1b1a;color:#fff;border-radius:8px;padding:4px 8px}
+body.ingame #chb{top:4px;bottom:auto;right:auto;left:122px;min-height:44px;padding:0 13px;box-shadow:none}
+body.ingame #cht{top:58px;bottom:auto}
